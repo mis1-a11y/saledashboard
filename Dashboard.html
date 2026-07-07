@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GURU KIRPA JEWELLERS — Inventory Intelligence v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<!-- Apply directly in head to avoid theme flash -->
+<script>
+(function(){
+  var t=localStorage.getItem('apj-theme');
+  if(t==='light') document.documentElement.setAttribute('data-theme','light');
+})();
+</script>
+<style>
+:root {
+  --bg:#05060f;--surface:#0a0d1c;--card:#0d1126;--card2:#11162f;
+  --border:rgba(130,170,255,0.08);--border2:rgba(130,170,255,0.16);
+  --gold:#5ad1ff;--gold2:#9b6dff;--gold3:rgba(90,209,255,0.13);--gold4:rgba(90,209,255,0.32);
+  --red:#ff5d7a;--red3:rgba(255,93,122,0.1);
+  --green:#3ee8a8;--green3:rgba(62,232,168,0.1);
+  --amber:#ffb454;--amber3:rgba(255,180,84,0.1);
+  --blue:#5ad1ff;--blue3:rgba(90,209,255,0.1);
+  --purple:#9b6dff;--teal:#38e6d4;--pink:#ff6dd6;
+  --text:#eef1ff;--text2:#8d96c2;--text3:#454f7a;--text4:#252b4a;
+  --fd:'Orbitron',sans-serif;--fm:'JetBrains Mono',monospace;--fb:'Space Grotesk',sans-serif;
+  --r:13px;--rs:8px;
+}
+
+/* ── LIGHT THEME ── */
+[data-theme="light"] {
+  --bg:#f0f4ff;--surface:#e8edf8;--card:#ffffff;--card2:#f5f7ff;
+  --border:rgba(80,100,180,0.12);--border2:rgba(80,100,180,0.22);
+  --gold:#0088cc;--gold2:#6633cc;--gold3:rgba(0,136,204,0.10);--gold4:rgba(0,136,204,0.25);
+  --red:#d63050;--red3:rgba(214,48,80,0.08);
+  --green:#0fa870;--green3:rgba(15,168,112,0.08);
+  --amber:#c97a00;--amber3:rgba(201,122,0,0.08);
+  --blue:#0088cc;--blue3:rgba(0,136,204,0.08);
+  --purple:#6633cc;--teal:#0a9e8e;--pink:#cc3399;
+  --text:#111827;--text2:#374151;--text3:#6b7280;--text4:#9ca3af;
+}
+
+[data-theme="light"] body::before{
+  background-image:linear-gradient(rgba(0,100,200,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,100,200,.025) 1px,transparent 1px);
+}
+[data-theme="light"] body::after{
+  background:radial-gradient(circle at 12% -10%,rgba(0,136,204,.07),transparent 45%),
+             radial-gradient(circle at 90% 10%,rgba(102,51,204,.07),transparent 40%),
+             radial-gradient(circle at 50% 110%,rgba(15,168,112,.05),transparent 45%);
+}
+[data-theme="light"] .kpi:hover{border-color:rgba(0,136,204,.25);box-shadow:0 0 0 1px rgba(0,136,204,.06),0 14px 30px -10px rgba(0,136,204,.12);}
+[data-theme="light"] .card:hover{border-color:rgba(0,136,204,.18);box-shadow:0 14px 30px -14px rgba(0,136,204,.10);}
+[data-theme="light"] table.dt tbody tr:hover{background:rgba(0,0,0,.025);}
+[data-theme="light"] table.dt tbody tr{border-bottom:1px solid rgba(0,0,0,.05);}
+[data-theme="light"] .tsearch{background:var(--surface);color:var(--text2);}
+[data-theme="light"] .uz{background:linear-gradient(160deg,#ffffff,#f0f4ff);}
+[data-theme="light"] .up-glow{background:radial-gradient(circle,rgba(0,136,204,.08) 0%,transparent 70%);}
+[data-theme="light"] .proc-track{background:rgba(0,100,200,0.08);}
+
+/* ── THEME TOGGLE BUTTON ── */
+.theme-toggle{
+  position:fixed;top:16px;right:16px;z-index:9999;
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:50px;padding:6px 14px;
+  font-family:var(--fm);font-size:11px;
+  color:var(--text2);cursor:pointer;
+  display:flex;align-items:center;gap:7px;
+  transition:all .25s;
+  box-shadow:0 4px 18px -4px rgba(0,0,0,.25);
+}
+.theme-toggle:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 18px -4px rgba(90,209,255,.35);}
+.theme-toggle .tog-icon{font-size:15px;transition:transform .4s;}
+.theme-toggle:hover .tog-icon{transform:rotate(20deg);}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;overflow-x:hidden;}
+
+/* texture */
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(90,209,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(90,209,255,.035) 1px,transparent 1px);
+  background-size:52px 52px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(circle at 12% -10%,rgba(90,209,255,.10),transparent 45%),
+             radial-gradient(circle at 90% 10%,rgba(155,109,255,.10),transparent 40%),
+             radial-gradient(circle at 50% 110%,rgba(62,232,168,.06),transparent 45%);}
+@keyframes aiPulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes aiSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* ── UPLOAD ── */
+#uploadScreen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;position:relative;z-index:1;}
+.up-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);width:600px;height:600px;
+  background:radial-gradient(circle,rgba(90,209,255,.1) 0%,transparent 70%);pointer-events:none;}
+.up-brand{font-family:var(--fm);font-size:9px;letter-spacing:.4em;color:var(--gold);text-transform:uppercase;margin-bottom:14px;opacity:.75;animation:aiPulse 2.4s ease-in-out infinite;}
+.up-title{font-family:var(--fd);font-size:clamp(30px,4.4vw,50px);font-weight:700;text-align:center;line-height:1.15;margin-bottom:6px;letter-spacing:.01em;}
+.up-title em{font-style:normal;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--teal));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aiPulse 3s ease-in-out infinite;}
+.up-title span{display:block;font-size:.55em;font-weight:400;color:var(--text2);font-style:italic;margin-top:4px;}
+.up-sub{font-family:var(--fm);font-size:11px;color:var(--text3);text-align:center;margin-bottom:52px;letter-spacing:.06em;}
+.up-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;max-width:720px;margin-bottom:28px;}
+.uz{background:linear-gradient(160deg,var(--card),var(--card2));border:1.5px dashed rgba(90,209,255,.25);border-radius:var(--r);padding:34px 26px;text-align:center;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;}
+.uz::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(90,209,255,.1),transparent 65%);opacity:0;transition:opacity .25s;}
+.uz:hover,.uz.drag{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 16px 34px -16px rgba(90,209,255,.35);}
+.uz:hover::after,.uz.drag::after{opacity:1;}
+.uz.done{border-color:var(--green);border-style:solid;}
+.uz.done::after{background:radial-gradient(ellipse at 50% 0%,rgba(62,232,168,.1),transparent 65%);opacity:1;}
+.uz-icon{font-size:34px;display:block;margin-bottom:12px;}
+.uz-tag{font-family:var(--fm);font-size:9px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;margin-bottom:6px;}
+.uz-name{font-family:var(--fd);font-size:19px;font-weight:500;color:var(--text);margin-bottom:5px;}
+.uz-hint{font-size:11px;color:var(--text3);font-family:var(--fm);}
+.uz-ok{display:none;margin-top:10px;font-size:11px;color:var(--green);font-family:var(--fm);}
+.uz.done .uz-ok{display:block;} .uz.done .uz-hint{display:none;}
+input[type=file]{display:none;}
+.go-btn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#04060f;border:none;border-radius:var(--rs);padding:14px 52px;font-size:13px;font-weight:700;font-family:var(--fb);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s;opacity:.35;pointer-events:none;}
+.go-btn.on{opacity:1;pointer-events:all;box-shadow:0 0 26px -4px rgba(90,209,255,.55);}
+.go-btn.on:hover{transform:translateY(-2px);box-shadow:0 14px 40px -6px rgba(155,109,255,.55);}
+.up-note{margin-top:18px;font-family:var(--fm);font-size:10px;color:var(--text3);text-align:center;line-height:1.8;}
+.up-note b{color:var(--text2);}
+.fmt-guide{margin-top:38px;width:100%;max-width:720px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;}
+.fg-hdr{font-family:var(--fm);font-size:9px;letter-spacing:.25em;color:var(--text3);text-transform:uppercase;margin-bottom:14px;}
+.fg-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.fg-sec h4{font-size:10px;font-family:var(--fm);color:var(--gold);margin-bottom:8px;letter-spacing:.1em;}
+.fg-row{display:flex;align-items:center;gap:7px;font-size:10px;font-family:var(--fm);color:var(--text2);margin-bottom:4px;}
+.fg-dot{width:5px;height:5px;border-radius:50%;background:var(--red);flex-shrink:0;}
+.fg-dot.opt{background:var(--text3);}
+
+/* ── PROCESSING ── */
+#procScreen{display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:18px;position:relative;z-index:1;}
+.proc-title{font-family:var(--fd);font-size:22px;color:var(--text);letter-spacing:.02em;}
+.proc-msg{font-family:var(--fm);font-size:11px;color:var(--text2);letter-spacing:.08em;}
+.proc-track{width:300px;height:3px;background:rgba(130,170,255,0.08);border-radius:2px;overflow:hidden;box-shadow:0 0 14px -2px rgba(90,209,255,.3);}
+.proc-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--teal));border-radius:2px;animation:procSlide 1.6s ease infinite;box-shadow:0 0 10px 1px rgba(90,209,255,.6);}
+@keyframes procSlide{0%{width:0;margin-left:0}50%{width:55%;margin-left:20%}100%{width:0;margin-left:100%}}
+
+/* ── DASHBOARD ── */
+#dash{display:none;position:relative;z-index:1;}
+.wrap{max-width:1500px;margin:0 auto;padding:0 28px 60px;}
+
+/* header */
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;padding:30px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap;gap:14px;}
+.hdr-brand{font-family:var(--fm);font-size:9px;letter-spacing:.35em;color:var(--gold);opacity:.75;text-transform:uppercase;margin-bottom:5px;animation:aiPulse 2.4s ease-in-out infinite;}
+.hdr-title{font-family:var(--fd);font-size:clamp(20px,2.6vw,32px);font-weight:700;line-height:1.15;letter-spacing:.01em;}
+.hdr-title span{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hdr-sub{font-family:var(--fm);font-size:9px;color:var(--text3);margin-top:5px;letter-spacing:.07em;}
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;}
+.hdr-date{font-family:var(--fm);font-size:10px;color:var(--text2);}
+.hdr-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.hbtn{font-family:var(--fm);font-size:10px;padding:5px 14px;border-radius:20px;cursor:pointer;transition:all .2s;border:1px solid var(--border2);background:transparent;color:var(--text3);letter-spacing:.04em;}
+.hbtn:hover{border-color:var(--gold);color:var(--gold);}
+.hbtn.gold{background:var(--gold3);color:var(--gold);border-color:var(--gold4);box-shadow:0 0 14px -4px rgba(90,209,255,.5);}
+.hbtn.gold:hover{background:var(--gold4);box-shadow:0 0 20px -2px rgba(90,209,255,.7);}
+
+/* tabs */
+.tabs{display:flex;gap:3px;background:var(--surface);padding:4px;border-radius:10px;border:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap;width:fit-content;}
+.tab{padding:7px 16px;border-radius:7px;font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;color:var(--text3);border:none;background:transparent;letter-spacing:.03em;font-family:var(--fb);white-space:nowrap;}
+.tab:hover{color:var(--text2);}
+.tab.on{background:var(--gold3);color:var(--gold);border:1px solid var(--gold4);box-shadow:0 0 14px -5px rgba(90,209,255,.6);}
+
+.sec{display:none;animation:fadeUp .3s ease;}
+.sec.on{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* KPI */
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:13px;margin-bottom:22px;}
+.kpi{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:var(--r);padding:18px 19px;position:relative;overflow:hidden;transition:border-color .2s,box-shadow .2s,transform .2s;}
+.kpi:hover{border-color:rgba(90,209,255,.3);box-shadow:0 0 0 1px rgba(90,209,255,.08),0 14px 30px -10px rgba(90,209,255,.18);transform:translateY(-2px);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,linear-gradient(90deg,var(--gold),var(--gold2)));box-shadow:0 0 10px 0 var(--kc,var(--gold));opacity:.8;}
+.kpi.danger{--kc:var(--red)}.kpi.warn{--kc:var(--amber)}.kpi.ok{--kc:var(--green)}.kpi.info{--kc:var(--blue)}.kpi.purple{--kc:var(--purple)}
+.kpi-lbl{font-family:var(--fm);font-size:9px;letter-spacing:.18em;color:var(--text3);text-transform:uppercase;margin-bottom:9px;}
+.kpi-val{font-family:var(--fd);font-size:27px;font-weight:600;line-height:1;margin-bottom:3px;}
+.kpi-val.red{color:var(--red)}.kpi-val.amber{color:var(--amber)}.kpi-val.green{color:var(--green)}.kpi-val.blue{color:var(--blue)}
+.kpi-sub{font-family:var(--fm);font-size:9px;color:var(--text3);}
+
+/* grid */
+.cg{display:grid;grid-template-columns:repeat(12,1fr);gap:13px;margin-bottom:13px;}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
+
+/* card */
+.card{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:var(--r);padding:19px;transition:border-color .2s,box-shadow .2s;}
+.card:hover{border-color:rgba(90,209,255,.18);box-shadow:0 14px 30px -14px rgba(90,209,255,.15);}
+.ctitle{font-family:var(--fm);font-size:9px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;margin-bottom:15px;display:flex;align-items:center;gap:8px;}
+.cdot{width:5px;height:5px;border-radius:50%;background:var(--gold);flex-shrink:0;}
+.cdot.r{background:var(--red)}.cdot.g{background:var(--green)}.cdot.b{background:var(--blue)}.cdot.a{background:var(--amber)}.cdot.t{background:var(--teal)}.cdot.p{background:var(--purple)}
+canvas{max-height:240px;}
+.ch-t{max-height:290px!important}.ch-xl{max-height:340px!important}.ch-xxl{max-height:400px!important}
+
+/* alerts */
+.alrt{border-radius:var(--rs);padding:11px 15px;margin-bottom:16px;display:flex;align-items:flex-start;gap:10px;font-size:11px;font-family:var(--fm);line-height:1.6;}
+.alrt.danger{background:rgba(223,88,88,.07);border:1px solid rgba(223,88,88,.18);color:var(--red);}
+.alrt.warn{background:rgba(223,146,58,.07);border:1px solid rgba(223,146,58,.18);color:var(--amber);}
+.alrt.info{background:rgba(90,209,255,.1);border:1px solid rgba(200,164,74,.18);color:var(--gold);}
+.alrt.ok{background:rgba(72,181,133,.07);border:1px solid rgba(72,181,133,.18);color:var(--green);}
+.alrt-ico{font-size:16px;flex-shrink:0;margin-top:1px;}
+
+/* insights */
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:11px;margin-bottom:13px;}
+.ins{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px;display:flex;gap:11px;align-items:flex-start;}
+.ins-ico{font-size:20px;flex-shrink:0;line-height:1;}
+.ins-ttl{font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.ins-txt{font-size:10px;color:var(--text2);line-height:1.6;font-family:var(--fm);}
+.ins-txt strong{color:var(--gold);}
+
+/* tables */
+.tcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:13px;}
+.thead{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.ttitle{font-family:var(--fm);font-size:9px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;}
+.tsearch{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:5px 11px;font-family:var(--fm);font-size:10px;color:var(--text2);outline:none;width:180px;transition:border-color .2s;}
+.tsearch:focus{border-color:var(--gold);color:var(--text);}
+.tsearch::placeholder{color:var(--text3);}
+.badge{font-size:9px;font-family:var(--fm);padding:3px 10px;border-radius:20px;letter-spacing:.05em;}
+.badge.r{background:var(--red3);color:var(--red);border:1px solid rgba(223,88,88,.2);}
+.badge.a{background:var(--amber3);color:var(--amber);border:1px solid rgba(223,146,58,.2);}
+.badge.g{background:var(--green3);color:var(--green);border:1px solid rgba(72,181,133,.2);}
+.badge.b{background:var(--blue3);color:var(--blue);border:1px solid rgba(88,134,223,.2);}
+.badge.gold{background:var(--gold3);color:var(--gold);border:1px solid var(--gold4);}
+.tscroll{overflow-x:auto;}
+table.dt{width:100%;border-collapse:collapse;}
+table.dt thead th{padding:8px 15px;font-size:9px;font-family:var(--fm);letter-spacing:.14em;color:var(--text3);text-transform:uppercase;text-align:left;background:var(--surface);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+table.dt thead th:hover{color:var(--text2);}
+table.dt tbody tr{border-bottom:1px solid rgba(255,255,255,.022);transition:background .12s;}
+table.dt tbody tr:hover{background:rgba(255,255,255,.016);}
+table.dt tbody td{padding:8px 15px;font-size:11px;color:var(--text2);white-space:nowrap;}
+table.dt tbody td:first-child{color:var(--text);font-weight:500;}
+.mn{font-family:var(--fm);font-size:10px;}
+.tg{display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-family:var(--fm);font-weight:500;letter-spacing:.04em;}
+.tg-g{background:var(--gold3);color:var(--gold)}.tg-s{background:rgba(140,140,170,.1);color:#8888b0}.tg-r{background:var(--red3);color:var(--red)}.tg-a{background:var(--amber3);color:var(--amber)}.tg-ok{background:var(--green3);color:var(--green)}.tg-b{background:var(--blue3);color:var(--blue)}.tg-p{background:rgba(144,88,223,.1);color:var(--purple)}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:9px;font-family:var(--fm);}
+.pill.crit{background:var(--red3);color:var(--red);border:1px solid rgba(223,88,88,.18);}
+.pill.warn{background:var(--amber3);color:var(--amber);border:1px solid rgba(223,146,58,.18);}
+.pill.ok{background:var(--green3);color:var(--green);border:1px solid rgba(72,181,133,.18);}
+.pill.info{background:var(--blue3);color:var(--blue);border:1px solid rgba(88,134,223,.18);}
+
+/* bar visual */
+.blist{display:flex;flex-direction:column;gap:8px;}
+.brow{display:flex;align-items:center;gap:9px;}
+.blbl{font-size:10px;color:var(--text2);font-family:var(--fm);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.btrack{flex:1;height:6px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden;}
+.bfill{height:100%;border-radius:3px;transition:width .9s cubic-bezier(.4,0,.2,1);}
+.bamt{font-size:10px;color:var(--text3);font-family:var(--fm);text-align:right;flex-shrink:0;}
+
+/* section label */
+.slbl{font-size:8px;font-family:var(--fm);letter-spacing:.3em;color:var(--text3);text-transform:uppercase;margin:20px 0 11px;display:flex;align-items:center;gap:11px;}
+.slbl::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* heatmap */
+.hm-wrap{overflow-x:auto;}
+.hm-grid{display:grid;gap:3px;}
+.hm-lbl{font-size:9px;font-family:var(--fm);color:var(--text3);text-align:center;padding:2px 0;}
+.hm-cell{border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:var(--fm);cursor:default;transition:transform .15s;min-height:30px;position:relative;}
+.hm-cell:hover{transform:scale(1.08);z-index:2;}
+
+/* ABC badge */
+.abc-a{background:rgba(72,181,133,.15);color:var(--green);border:1px solid rgba(72,181,133,.25);}
+.abc-b{background:rgba(200,164,74,.15);color:var(--gold);border:1px solid rgba(200,164,74,.25);}
+.abc-c{background:rgba(223,88,88,.15);color:var(--red);border:1px solid rgba(223,88,88,.25);}
+
+/* progress ring */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.ring-val{font-family:var(--fd);font-size:22px;font-weight:600;}
+.ring-lbl{font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.1em;}
+
+/* summary stat row */
+.stat-row{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px;}
+.stat{background:var(--card2);border:1px solid var(--border);border-radius:var(--rs);padding:10px 16px;flex:1;min-width:130px;}
+.stat-lbl{font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.12em;margin-bottom:4px;}
+.stat-val{font-family:var(--fd);font-size:20px;font-weight:500;}
+
+/* footer */
+.footer{margin-top:38px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.ft-l{font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.14em;}
+.ft-l span{color:var(--gold);}
+.ft-r{font-family:var(--fm);font-size:9px;color:var(--text3);}
+
+@media(max-width:1000px){.c3,.c4,.c5,.c6,.c7,.c8,.c9{grid-column:span 12}.up-grid{grid-template-columns:1fr}.fg-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.krow{grid-template-columns:repeat(2,1fr)}.tabs{width:100%}}
+
+/* print */
+@media print{
+  body{background:#fff;color:#000;}
+  #uploadScreen,#procScreen,.hdr-btns{display:none!important;}
+  .card,.kpi,.tcard,.ins{background:#f8f8f8;border-color:#ddd;}
+  .tab{display:none;}
+  .sec{display:block!important;}
+}
+
+/* ── FIREBASE UI ── */
+.fb-bar{position:fixed;bottom:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:7px;align-items:flex-end;}
+.fb-btn{background:var(--card);border:1px solid var(--border2);border-radius:50px;padding:7px 15px;font-family:var(--fm);font-size:10px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s;box-shadow:0 4px 18px -4px rgba(0,0,0,.35);white-space:nowrap;}
+.fb-btn:hover{border-color:#f5a623;color:#f5a623;box-shadow:0 0 16px -4px rgba(245,166,35,.4);}
+.fb-chip{font-family:var(--fm);font-size:9px;padding:4px 12px;border-radius:20px;letter-spacing:.04em;display:inline-block;}
+.fb-chip.ok{background:var(--green3);color:var(--green);border:1px solid rgba(62,232,168,.2);}
+.fb-chip.err{background:var(--red3);color:var(--red);border:1px solid rgba(255,93,122,.2);}
+.fb-chip.busy{background:var(--gold3);color:var(--gold);border:1px solid var(--gold4);animation:aiPulse 1s infinite;}
+.fb-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:10000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(5px);}
+.fb-modal{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:24px 26px;width:min(540px,94vw);max-height:78vh;overflow-y:auto;position:relative;}
+.fb-modal h3{font-family:var(--fd);font-size:14px;color:var(--gold);margin-bottom:16px;}
+.fb-close{position:absolute;top:13px;right:15px;background:none;border:none;color:var(--text3);font-size:17px;cursor:pointer;line-height:1;}
+.fb-close:hover{color:var(--red);}
+.fb-item{background:var(--card2);border:1px solid var(--border);border-radius:var(--rs);padding:12px 15px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;}
+.fb-item:hover{border-color:var(--gold);}
+.fb-item-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.fb-item-meta{font-family:var(--fm);font-size:9px;color:var(--text3);line-height:1.7;}
+.fb-file-row{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 13px;margin-bottom:7px;}
+.fb-file-name{flex:1;font-size:11px;color:var(--text2);font-family:var(--fm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fb-use-btn{font-family:var(--fm);font-size:9px;padding:4px 11px;border-radius:20px;border:1px solid var(--gold4);background:var(--gold3);color:var(--gold);cursor:pointer;white-space:nowrap;}
+.fb-use-btn:hover{background:var(--gold4);}
+.fb-empty{text-align:center;font-family:var(--fm);font-size:11px;color:var(--text3);padding:28px 0;line-height:1.8;}
+.fb-section-lbl{font-family:var(--fm);font-size:9px;letter-spacing:.2em;text-transform:uppercase;margin:14px 0 7px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+
+</style>
+</head>
+<body>
+
+<!-- ═══ THEME TOGGLE ═══ -->
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Switch theme">
+  <span class="tog-icon" id="togIcon">☀️</span>
+  <span id="togLabel">Light Mode</span>
+</button>
+
+<!-- ═══ FIREBASE FLOATING BAR ═══ -->
+<div class="fb-bar">
+  <span class="fb-chip ok" id="fbChip">🔥 Firebase Ready</span>
+  <button class="fb-btn" onclick="fbLoadLatest()">☁️ Load Latest Data</button>
+  <button class="fb-btn" onclick="fbShowHistory()">🕐 Session History</button>
+</div>
+
+<!-- ═══ FIREBASE MODAL ═══ -->
+<div class="fb-modal-bg" id="fbModal" style="display:none" onclick="if(event.target===this)document.getElementById('fbModal').style.display='none'">
+  <div class="fb-modal">
+    <button class="fb-close" onclick="document.getElementById('fbModal').style.display='none'">✕</button>
+    <h3 id="fbModalTitle">Firebase</h3>
+    <div id="fbModalBody"></div>
+  </div>
+</div>
+
+<!-- ═══ UPLOAD ═══ -->
+<div id="uploadScreen">
+  <div class="up-glow"></div>
+  <div class="up-brand">GURU KIRPA JEWELLERS · Version 2 Godmode</div>
+  <div class="up-title">
+    Inventory <em>&</em> Sales
+    <span>Intelligence Dashboard</span>
+  </div>
+  <div class="up-sub">Upload stock register + sales register (1 month or 12 months) — full analysis in seconds</div>
+
+  <div class="up-grid">
+    <div class="uz" id="uz-stock" onclick="document.getElementById('fi-stock').click()"
+      ondragover="dov(event,'uz-stock')" ondragleave="dlv('uz-stock')" ondrop="ddr(event,'stock')">
+      <span class="uz-icon">📦</span>
+      <div class="uz-tag">File 1 · Required</div>
+      <div class="uz-name">Stock Register</div>
+      <div class="uz-hint">Closing stock / label report<br>.xls · .xlsx · .csv</div>
+      <div class="uz-ok" id="st-ok">✓ Loaded</div>
+      <input type="file" id="fi-stock" accept=".xls,.xlsx,.csv" onchange="loadF(event,'stock')">
+    </div>
+    <div class="uz" id="uz-sales" onclick="document.getElementById('fi-sales').click()"
+      ondragover="dov(event,'uz-sales')" ondragleave="dlv('uz-sales')" ondrop="ddr(event,'sales')">
+      <span class="uz-icon">💰</span>
+      <div class="uz-tag">File 2 · Required</div>
+      <div class="uz-name">Sales Register</div>
+      <div class="uz-hint">Sales data (1–12 months)<br>.xls · .xlsx · .csv</div>
+      <div class="uz-ok" id="sa-ok">✓ Loaded</div>
+      <input type="file" id="fi-sales" accept=".xls,.xlsx,.csv" onchange="loadF(event,'sales')">
+    </div>
+  </div>
+
+  <button class="go-btn" id="goBtn" onclick="run()">⚡ Generate Godmode Dashboard</button>
+  <div style="margin-top:14px;">
+    <button onclick="fbLoadLatest()" style="background:transparent;border:1px solid rgba(90,209,255,0.3);color:var(--gold);border-radius:8px;padding:10px 28px;font-family:var(--fm);font-size:11px;letter-spacing:.06em;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='rgba(90,209,255,0.3)'">
+      ☁️ Or Load From Cloud (Don't Upload Excel)
+    </button>
+  </div>
+  <div class="up-note">
+    <b>Formats:</b> .xls · .xlsx · .csv &nbsp;|&nbsp; <b>Privacy:</b> All data stays in your browser — nothing uploaded &nbsp;|&nbsp; <b>Works with:</b> 1 month or 12 months sales
+  </div>
+
+  <div class="fmt-guide">
+    <div class="fg-hdr">Expected Column Format (auto-detected — exact names not required)</div>
+    <div class="fg-grid">
+      <div class="fg-sec">
+        <h4>📦 Stock Register</h4>
+        <div class="fg-row"><span class="fg-dot"></span>Label No / Tag No</div>
+        <div class="fg-row"><span class="fg-dot"></span>ItemName / Item Name</div>
+        <div class="fg-row"><span class="fg-dot"></span>Label Creation Date</div>
+        <div class="fg-row"><span class="fg-dot"></span>Carat / Metal / Purity</div>
+        <div class="fg-row"><span class="fg-dot"></span>Days (age in stock)</div>
+        <div class="fg-row"><span class="fg-dot"></span>Net Wt / Net Weight</div>
+        <div class="fg-row"><span class="fg-dot opt"></span>Supp Code / Supplier</div>
+        <div class="fg-row"><span class="fg-dot opt"></span>Closing Value (Today's)</div>
+      </div>
+      <div class="fg-sec">
+        <h4>💰 Sales Register</h4>
+        <div class="fg-row"><span class="fg-dot"></span>Vou. No / Bill No</div>
+        <div class="fg-row"><span class="fg-dot"></span>Vou. Date / Bill Date</div>
+        <div class="fg-row"><span class="fg-dot"></span>Item Name</div>
+        <div class="fg-row"><span class="fg-dot"></span>Metal Name / Group Name</div>
+        <div class="fg-row"><span class="fg-dot"></span>Total Amt. / Bill Amount</div>
+        <div class="fg-row"><span class="fg-dot opt"></span>Salesman</div>
+        <div class="fg-row"><span class="fg-dot opt"></span>Aging Days</div>
+        <div class="fg-row"><span class="fg-dot opt"></span>Net Wt.</div>
+      </div>
+    </div>
+    <div style="margin-top:11px;font-size:9px;color:var(--text3);font-family:var(--fm);">🔴 Required &nbsp;|&nbsp; ⚫ Optional (enhances analysis) &nbsp;|&nbsp; Header row auto-detected (rows 1–10 scanned)</div>
+  </div>
+</div>
+
+<!-- ═══ PROCESSING ═══ -->
+<div id="procScreen" style="display:none;">
+  <div class="proc-title">Analysing your data...</div>
+  <div class="proc-msg" id="procMsg">Reading files...</div>
+  <div class="proc-track"><div class="proc-fill"></div></div>
+</div>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="dash" style="display:none;">
+<div class="wrap">
+
+<div class="hdr">
+  <div>
+    <div class="hdr-brand">GURU KIRPA JEWELLERS · Inventory Intelligence v2 Godmode</div>
+    <div class="hdr-title" id="dTitle">Jewellery Store <span>Dashboard</span></div>
+    <div class="hdr-sub" id="dSub"></div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-date" id="dDate"></div>
+    <div class="hdr-btns">
+      <button class="hbtn gold" id="saveCloudBtn" onclick="manualSaveToCloud()" title="Save data to Firestore">☁️ Save to Cloud</button>
+      <button class="hbtn gold" onclick="exportExcel()">⬇ Export Excel</button>
+      <button class="hbtn gold" onclick="window.print()">🖨 Print Report</button>
+      <button class="hbtn" onclick="reset()">↩ New Files</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab on"  onclick="st('overview',this)">📊 Overview</button>
+  <button class="tab"     onclick="st('aging',this)">⏳ Aging</button>
+  <button class="tab"     onclick="st('dead',this)">🔴 Dead Stock</button>
+  <button class="tab"     onclick="st('slow',this)">🟡 Slow Moving</button>
+  <button class="tab"     onclick="st('abc',this)">🔠 ABC Analysis</button>
+  <button class="tab"     onclick="st('suppliers',this)">📦 Suppliers</button>
+  <button class="tab"     onclick="st('sales',this)">💰 Sales</button>
+  <button class="tab"     onclick="st('salesman',this)">🧑 Salesman</button>
+  <button class="tab"     onclick="st('reorder',this)">🔁 Reorder Intel</button>
+  <button class="tab"     onclick="st('fastmoving',this)">⚡ Fast Moving</button>
+</div>
+
+<!-- OVERVIEW -->
+<div class="sec on" id="sec-overview">
+  <div class="krow" id="kpi-ov"></div>
+  <div id="alrt-ov"></div>
+  <div class="cg" id="cg-ov1"></div>
+  <div class="cg" id="cg-ov2"></div>
+  <div class="slbl">Key Insights</div>
+  <div class="ins-grid" id="ins-ov"></div>
+</div>
+
+<!-- AGING -->
+<div class="sec" id="sec-aging">
+  <div class="slbl">Stock Aging Distribution</div>
+  <div class="cg" id="cg-ag"></div>
+  <div class="tcard">
+    <div class="thead"><div class="ttitle">Age Bucket Summary</div><div class="badge a" id="ag-badge"></div></div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Age Bucket</th><th>Labels</th><th>% Labels</th><th>Net Wt</th><th>Stock Value</th><th>% Value</th><th>Status</th></tr></thead><tbody id="ag-tbody"></tbody></table></div>
+  </div>
+  <div class="card" style="margin-bottom:13px;">
+    <div class="ctitle"><span class="cdot"></span>Visual Distribution</div>
+    <div class="blist" id="ag-bars"></div>
+  </div>
+  <div class="slbl">Insights</div>
+  <div class="ins-grid" id="ins-ag"></div>
+  <div id="karat-gw-section"></div>
+</div>
+
+<!-- DEAD STOCK -->
+<div class="sec" id="sec-dead">
+  <div class="krow" id="kpi-dead"></div>
+  <div id="alrt-dead"></div>
+  <div class="cg" id="cg-dead"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">Confirmed Dead Stock — 365+ Days (Top 100 by Value)</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="tsearch" placeholder="🔍 Search item / label..." oninput="filterTable('dead-tbody',this.value)">
+        <div class="badge r">365+ Days</div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Label No</th><th>Item Name</th><th>Metal</th><th>Supplier</th><th>Days</th><th>Net Wt</th><th>Stock Value</th><th>Confirmed?</th></tr></thead><tbody id="dead-tbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- SLOW MOVING -->
+<div class="sec" id="sec-slow">
+  <div class="krow" id="kpi-slow"></div>
+  <div class="cg" id="cg-slow"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">Slow Moving Items — 91–365 Days (Top 100)</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="tsearch" placeholder="🔍 Search..." oninput="filterTable('slow-tbody',this.value)">
+        <div class="badge a">91–365 Days</div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Label No</th><th>Item Name</th><th>Metal</th><th>Supplier</th><th>Days</th><th>Net Wt</th><th>Stock Value</th></tr></thead><tbody id="slow-tbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ABC ANALYSIS -->
+<div class="sec" id="sec-abc">
+  <div id="alrt-abc"></div>
+  <div class="krow" id="kpi-abc"></div>
+  <div class="cg" id="cg-abc"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">ABC Analysis — Category Level</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="tsearch" placeholder="🔍 Search category..." oninput="filterTable('abc-tbody',this.value)">
+        <div class="badge gold">Pareto Based</div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Category</th><th>Stock Labels</th><th>Stock Value</th><th>Sales Items</th><th>Sales Amount</th><th>Velocity</th><th>ABC Class</th><th>Action</th></tr></thead><tbody id="abc-tbody"></tbody></table></div>
+  </div>
+  <div class="slbl">What is ABC Analysis?</div>
+  <div class="ins-grid">
+    <div class="ins"><div class="ins-ico">🟢</div><div><div class="ins-ttl">A — Fast Movers (Top 70% revenue)</div><div class="ins-txt">High priority. Always keep stock. Never let these go out of stock. Reorder frequently. <strong>Focus buying here.</strong></div></div></div>
+    <div class="ins"><div class="ins-ico">🟡</div><div><div class="ins-ttl">B — Medium Movers (Next 20% revenue)</div><div class="ins-txt">Moderate stock. Review quarterly. Can reduce buffer stock. <strong>Buy carefully.</strong></div></div></div>
+    <div class="ins"><div class="ins-ico">🔴</div><div><div class="ins-ttl">C — Slow/Dead (Bottom 10% revenue)</div><div class="ins-txt">Minimal stock. High dead stock risk. Consider discontinuing or returning to supplier. <strong>Stop buying.</strong></div></div></div>
+  </div>
+</div>
+
+<!-- SUPPLIERS -->
+<div class="sec" id="sec-suppliers">
+  <div class="cg" id="cg-sup"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">All Suppliers — Performance</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="tsearch" placeholder="🔍 Search supplier..." oninput="filterTable('sup-tbody',this.value)">
+        <div class="badge g">Current Stock</div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Rank</th><th>Supplier</th><th>Labels</th><th>Net Wt</th><th>Stock Value</th><th>Avg/Label</th><th>Dead Labels</th><th>Dead %</th><th>Risk</th></tr></thead><tbody id="sup-tbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- SALES -->
+<div class="sec" id="sec-sales">
+  <div class="thead" style="background:none;border:none;padding:0 0 14px;">
+    <div class="ttitle">Sales Analysis</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.1em;">FY:</span>
+      <select id="salesFYFilter" class="tsearch" style="width:auto;cursor:pointer;" onchange="FY_FILTER=this.value;SALES_MONTH='all';rebuildSalesMonthFilter();renderSales();"></select>
+      <span style="font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.1em;">MONTH:</span>
+      <select id="salesMonthFilter" class="tsearch" style="width:auto;cursor:pointer;" onchange="SALES_MONTH=this.value;renderSales();"></select>
+    </div>
+  </div>
+  <div class="krow" id="kpi-sales"></div>
+  <div class="cg" id="cg-sales-trend"></div>
+  <div class="cg" id="cg-sales-mix"></div>
+  <div class="slbl">Bill Size Distribution</div>
+  <div class="cg" id="cg-bill-dist"></div>
+  <div class="slbl">Aging at Time of Sale</div>
+  <div class="cg" id="cg-aging-sale"></div>
+</div>
+
+<!-- SALESMAN -->
+<div class="sec" id="sec-salesman">
+  <div class="thead" style="background:none;border:none;padding:0 0 14px;">
+    <div class="ttitle">Salesman Performance Overview</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.1em;">FY:</span>
+      <select id="salManFYFilter" class="tsearch" style="width:auto;cursor:pointer;" onchange="FY_FILTER=this.value;SAL_MONTH='all';rebuildSalManMonthFilter();renderSalesman();"></select>
+      <span style="font-family:var(--fm);font-size:9px;color:var(--text3);letter-spacing:.1em;">MONTH:</span>
+      <select id="salManMonthFilter" class="tsearch" style="width:auto;cursor:pointer;" onchange="SAL_MONTH=this.value;renderSalesman();"></select>
+    </div>
+  </div>
+  <div class="krow" id="kpi-sal"></div>
+  <div class="card" style="margin-bottom:13px;">
+    <div class="ctitle"><span class="cdot g"></span>Total Sales Comparison</div>
+    <div class="blist" id="sal-bars" style="min-height:180px;"></div>
+  </div>
+  <div class="cg" id="cg-sal-charts"></div>
+  <div id="sal-monthly-section"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">Salesman Performance Matrix</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="tsearch" placeholder="🔍 Search salesman..." oninput="filterTable('sal-tbody',this.value)">
+        <div class="badge g" id="sal-period"></div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Rank</th><th>Salesman</th><th>Bills</th><th>Items</th><th>Total Sales</th><th>Avg Bill</th><th>% of Total</th><th>Grade</th></tr></thead><tbody id="sal-tbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- REORDER -->
+<div class="sec" id="sec-reorder">
+  <div class="alrt info"><div class="alrt-ico">💡</div><div id="reorder-alrt"></div></div>
+  <div class="krow" id="kpi-reorder"></div>
+  <div class="cg" id="cg-reorder"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">Category-wise Velocity & Reorder Status</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="tsearch" placeholder="🔍 Search category..." oninput="filterTable('ro-tbody',this.value)">
+        <div class="badge b">Velocity Analysis</div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Category</th><th>Stock Labels</th><th>Monthly Avg Sales</th><th>Months of Stock</th><th>Turnover Ratio</th><th>ABC</th><th>Reorder Status</th></tr></thead><tbody id="ro-tbody"></tbody></table></div>
+  </div>
+  <div class="slbl">How Reorder Intel Works</div>
+  <div class="ins-grid">
+    <div class="ins"><div class="ins-ico">📐</div><div><div class="ins-ttl">Velocity Formula</div><div class="ins-txt">Monthly avg = Total sold ÷ Sales months. Months of stock = Current stock ÷ Monthly avg. <strong>More months data = more accurate.</strong></div></div></div>
+    <div class="ins"><div class="ins-ico">🎯</div><div><div class="ins-ttl">Turnover Target</div><div class="ins-txt">Jewellery target: <strong>4–6x/year</strong> gold · <strong>6–8x/year</strong> silver · <strong>8–10x/year</strong> fashion/silver articles. Below 2x = problem.</div></div></div>
+    <div class="ins"><div class="ins-ico">📅</div><div><div class="ins-ttl">12-Month Advantage</div><div class="ins-txt">With 12 months data you get <strong>seasonal patterns</strong> — Dhanteras, Akshaya Tritiya, wedding season. Reorder calendar becomes truly predictive.</div></div></div>
+  </div>
+</div>
+
+<!-- FAST MOVING -->
+<div class="sec" id="sec-fastmoving">
+  <div class="alrt info"><div class="alrt-ico">💡</div><div id="fm-alrt"></div></div>
+  <div class="krow" id="kpi-fm"></div>
+  <div class="cg" id="cg-fm"></div>
+  <div class="tcard">
+    <div class="thead">
+      <div class="ttitle">Item-wise Sale Velocity & Reorder Signal</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="tsearch" id="fm-search" placeholder="🔍 Search item..." oninput="applyFMFilters()">
+        <select class="tsearch" id="fm-metal-filter" onchange="applyFMFilters()" style="cursor:pointer;">
+          <option value="">All Metals</option>
+        </select>
+        <select class="tsearch" id="fm-status-filter" onchange="applyFMFilters()" style="cursor:pointer;">
+          <option value="">All Status</option>
+        </select>
+        <div class="badge b">Pareto Velocity Analysis</div>
+      </div>
+    </div>
+    <div class="tscroll"><table class="dt"><thead><tr><th>Item Name</th><th>Metal</th><th>Total Pcs Sold</th><th>Sold 0–90 Days</th><th>Sold 91–180 Days</th><th>Avg Net Wt (sold at)</th><th>Monthly Velocity</th><th>Status</th></tr></thead><tbody id="fm-tbody"></tbody></table></div>
+  </div>
+  <div class="slbl">How Fast Moving Is Determined</div>
+  <div class="ins-grid">
+    <div class="ins"><div class="ins-ico">📐</div><div><div class="ins-ttl">Pareto Ranking</div><div class="ins-txt">Items are ranked by total pieces sold. Items making up the top <strong>70% of cumulative pieces sold</strong> are tagged <strong>Fast Moving</strong>, next 20% <strong>Moderate</strong>, rest <strong>Slow</strong>.</div></div></div>
+    <div class="ins"><div class="ins-ico">📅</div><div><div class="ins-ttl">0–90 / 91–180 Day Buckets</div><div class="ins-txt">Calculated from each sale's voucher date vs. the <strong>latest date in your sale register</strong> — so it always reflects the most recent 3 and 6 months of data you upload.</div></div></div>
+    <div class="ins"><div class="ins-ico">⚖️</div><div><div class="ins-ttl">Avg Net Wt (Sold At)</div><div class="ins-txt">Total net weight sold ÷ pieces sold for that item — tells you the <strong>typical weight point</strong> customers are buying, useful for reordering the right weight range.</div></div></div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="ft-l"><span>GURU KIRPA JEWELLERS</span> · Prepared by - Mayur Sasi</div>
+  <div class="ft-r">CONFIDENTIAL · For Internal Use Only · All data processed locally</div>
+</div>
+
+</div><!-- /wrap -->
+</div><!-- /dash -->
+
+<script>
+// ════════════════════════════════════════════════
+// GLOBALS
+// ════════════════════════════════════════════════
+let RAW={stock:null,sales:null}, D={};
+const RAW_FILES={stock:null,sales:null}; // original File objects for Firebase upload
+const CH={};
+const PAL=['#5ad1ff','#9b6dff','#3ee8a8','#ffb454','#ff5d7a','#9b6dff','#38e6d4','#ff6dd6','#7ee85c','#8d96c2','#ff7d4d','#38c4e6'];
+const AGE_BINS=[{l:'0–30 Days',a:0,b:30},{l:'31–60 Days',a:31,b:60},{l:'61–90 Days',a:61,b:90},{l:'91–180 Days',a:91,b:180},{l:'181–365 Days',a:181,b:365},{l:'365+ Days',a:366,b:99999}];
+const BILL_BINS=[{l:'<₹10K',a:0,b:10000},{l:'₹10K–25K',a:10000,b:25000},{l:'₹25K–50K',a:25000,b:50000},{l:'₹50K–1L',a:50000,b:100000},{l:'₹1L–5L',a:100000,b:500000},{l:'₹5L+',a:500000,b:Infinity}];
+let SALES_MONTH='all';
+let SAL_MONTH='all';
+let FY_FILTER='all'; // e.g. '2024-25' means Apr 2024 – Mar 2025
+
+// Re-aggregate a sales array (used for "All" or single-month filtered views)
+function salesAgg(sales){
+  const a={};
+  a.totalSales=sales.reduce((s,r)=>s+r.totalAmt,0);
+  a.totalBill=sales.reduce((s,r)=>s+r.billAmt,0);
+  const ubills=new Set(sales.map(r=>r.vouNo));
+  a.uniqueBills=ubills.size;
+  a.avgBill=a.uniqueBills?a.totalSales/a.uniqueBills:0;
+
+  const gMap={};
+  sales.forEach(r=>{const k=r.group||r.carat||'Other';if(!gMap[k])gMap[k]={items:0,amt:0};gMap[k].items++;gMap[k].amt+=r.totalAmt;});
+  a.groupSales=Object.entries(gMap).map(([k,v])=>({group:k,...v})).sort((x,y)=>y.amt-x.amt);
+
+  const billsByNo={};
+  sales.forEach(r=>{if(!billsByNo[r.vouNo])billsByNo[r.vouNo]=0;billsByNo[r.vouNo]+=r.totalAmt;});
+  const billAmts=Object.values(billsByNo);
+  a.billDist=BILL_BINS.map(bn=>({lbl:bn.l,count:billAmts.filter(v=>v>=bn.a&&v<bn.b).length,value:billAmts.filter(v=>v>=bn.a&&v<bn.b).reduce((s,v)=>s+v,0)}));
+
+  a.agingAtSale=AGE_BINS.map(bn=>{const it=sales.filter(r=>r.aging>=bn.a&&r.aging<=bn.b);return{lbl:bn.l,items:it.length,amt:it.reduce((s,r)=>s+r.totalAmt,0)};});
+
+  // day-wise trend for the filtered set (useful when a single month is selected)
+  const dyMap={};
+  sales.forEach(r=>{if(!r.date)return;const dy=r.date.getDate();dyMap[dy]=(dyMap[dy]||0)+r.totalAmt;});
+  a.daySales=Object.entries(dyMap).sort((x,y)=>+x[0]-+y[0]).map(([k,v])=>({day:+k,amt:v}));
+
+  return a;
+}
+
+// Re-aggregate salesman performance for a filtered (month) sales array
+function salesmanAgg(sales){
+  const salMap={};
+  sales.forEach(r=>{const k=r.salesman||'Unknown';if(!salMap[k])salMap[k]={bills:new Set(),items:0,amt:0};salMap[k].bills.add(r.vouNo);salMap[k].items++;salMap[k].amt+=r.totalAmt;});
+  const list=Object.entries(salMap).map(([k,v])=>({name:k,bills:v.bills.size,items:v.items,amt:v.amt,avgBill:v.bills.size?v.amt/v.bills.size:0})).sort((x,y)=>y.amt-x.amt);
+  const totalSales=list.reduce((s,r)=>s+r.amt,0);
+  return{salesmen:list,totalSales};
+}
+
+// ════════════════════════════════════════════════
+// FILE HANDLING
+// ════════════════════════════════════════════════
+function dov(e,id){e.preventDefault();document.getElementById(id).classList.add('drag');}
+function dlv(id){document.getElementById(id).classList.remove('drag');}
+function ddr(e,t){e.preventDefault();dlv('uz-'+t);processF(e.dataTransfer.files[0],t);}
+function loadF(e,t){processF(e.target.files[0],t);}
+function processF(file,t){
+  if(!file)return;
+  RAW_FILES[t]=file;
+
+  const doRead=(result,readType)=>{
+    try{
+      const wb=XLSX.read(result,{type:readType,cellDates:true,dateNF:'yyyy-mm-dd'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      let rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:false,dateNF:'yyyy-mm-dd'});
+
+      // Clean NaN/undefined column headers — remove fully empty columns
+      // Find header row first (row with most non-null values in first 10)
+      let hRow=0,best=0;
+      for(let i=0;i<Math.min(10,rows.length);i++){
+        const cnt=(rows[i]||[]).filter(c=>c!==null&&c!==''&&c!==undefined&&String(c)!=='NaN').length;
+        if(cnt>best){best=cnt;hRow=i;}
+      }
+
+      // Get valid column indices (non-null header)
+      const hdrs=rows[hRow]||[];
+      const validCols=[];
+      hdrs.forEach((h,i)=>{
+        const s=String(h||'').trim();
+        if(s&&s!=='null'&&s!=='NaN'&&s!=='undefined')validCols.push(i);
+      });
+
+      // Filter columns — keep only valid ones
+      if(validCols.length>0&&validCols.length<hdrs.length){
+        rows=rows.map(row=>{
+          if(!row)return row;
+          return validCols.map(i=>row[i]??null);
+        });
+      }
+
+      RAW[t]=rows;
+      const el=document.getElementById('uz-'+t);
+      el.classList.add('done');
+      document.getElementById(t==='stock'?'st-ok':'sa-ok').textContent=`✓ ${file.name} (${rows.length} rows, ${validCols.length||hdrs.length} cols)`;
+      if(RAW.stock&&RAW.sales)document.getElementById('goBtn').classList.add('on');
+    }catch(err){
+      alert('Error reading file: '+err.message+'\n\nTip: Convert to .xlsx format and try again.');
+    }
+  };
+
+  // Try binary first (works for .xls and .xlsx), fallback to array buffer
+  const r=new FileReader();
+  r.onload=e=>doRead(e.target.result,'binary');
+  r.onerror=()=>{
+    const r2=new FileReader();
+    r2.onload=e=>doRead(new Uint8Array(e.target.result),'array');
+    r2.readAsArrayBuffer(file);
+  };
+  r.readAsBinaryString(file);
+}
+
+// ════════════════════════════════════════════════
+// HEADER DETECTION & FRAME BUILDER
+// ════════════════════════════════════════════════
+function detectHdr(rows,kws){
+  let br=0,bs=0;
+  for(let i=0;i<Math.min(10,rows.length);i++){
+    const row=rows[i];if(!row)continue;
+    const cells=row.map(c=>String(c||'').toLowerCase()).filter(c=>c&&c!=='null'&&c!=='nan'&&c!=='undefined');
+    let sc=0;kws.forEach(k=>{if(cells.some(c=>c.includes(k.toLowerCase())))sc++;});
+    if(sc>bs){bs=sc;br=i;}
+  }return br;
+}
+function buildFrame(rows,hRow){
+  // Clean headers — skip null/NaN, handle empty cols
+  const rawHdrs=rows[hRow]||[];
+  const seen={};
+  const hdrs=rawHdrs.map((h)=>{
+    const s=String(h||'').trim().replace(/\0/g,'');
+    if(!s||s==='null'||s==='NaN'||s==='undefined'||s==='nan')return null;
+    if(seen[s]){seen[s]++;return s+'_'+seen[s];}
+    seen[s]=1;return s;
+  });
+  const data=[];
+  for(let i=hRow+1;i<rows.length;i++){
+    const row=rows[i];
+    if(!row||row.every(c=>c===null||c===''||c===undefined))continue;
+    const obj={};
+    hdrs.forEach((h,j)=>{if(h)obj[h]=row[j]??null;});
+    data.push(obj);
+  }
+  return{hdrs:hdrs.filter(Boolean),data};
+}
+function fcol(hdrs,cands){
+  for(const c of cands){const f=hdrs.find(h=>h.toLowerCase().includes(c.toLowerCase()));if(f)return f;}
+  return null;
+}
+
+// ════════════════════════════════════════════════
+// PARSE STOCK
+// ════════════════════════════════════════════════
+function parseStock(rows){
+  const hRow=detectHdr(rows,['label','item','carat','days','net']);
+  const{hdrs,data}=buildFrame(rows,hRow);
+  const C={
+    label:fcol(hdrs,['Label No','Label','Tag No','Tag']),
+    item:fcol(hdrs,['ItemName','Item Name','Item']),
+    supp:fcol(hdrs,['Supp Code','Supplier','Vendor']),
+    carat:fcol(hdrs,['Carat','Metal','Purity','Karat']),
+    days:fcol(hdrs,['Days']),
+    grossWt:fcol(hdrs,['Net Wt','Net Weight','NetWt']),
+    value:fcol(hdrs,["Closing Value (Today's)","Today's Value",'Closing Value','Current Value','Sales Value']),
+    labour:fcol(hdrs,['Labour Amt','Labour','Making']),
+  };
+  const n=v=>{const x=parseFloat(String(v||'').replace(/,/g,''));return isNaN(x)?0:x;};
+  return data.map(r=>({
+    label:String(r[C.label]||''),item:String(r[C.item]||''),
+    supp:String(r[C.supp]||'Unknown'),carat:String(r[C.carat]||'Other'),
+    days:n(r[C.days]),grossWt:n(r[C.grossWt]),value:n(r[C.value]),labour:n(r[C.labour]),
+  })).filter(r=>r.label||r.item);
+}
+
+// ════════════════════════════════════════════════
+// PARSE SALES
+// ════════════════════════════════════════════════
+function parseSales(rows){
+  const hRow=detectHdr(rows,['vou','date','item','metal','amt','salesman']);
+  const{hdrs,data}=buildFrame(rows,hRow);
+  const C={
+    vouNo:fcol(hdrs,['Vou. No','Vou No','Bill No','Invoice']),
+    date:fcol(hdrs,['Vou. Date','Vou Date','Date','Bill Date']),
+    item:fcol(hdrs,['Item Name','ItemName','Item']),
+    metal:fcol(hdrs,['Metal Name','Metal']),
+    group:fcol(hdrs,['Group Name','Group','Category']),
+    labelNo:fcol(hdrs,['Label No.','Label No','Tag No']),
+    aging:fcol(hdrs,['Aging Days','Aging','Age']),
+    salesman:fcol(hdrs,['Salesman','Sales Person','Staff']),
+    carat:fcol(hdrs,['Carat']),
+    grossWt:fcol(hdrs,['Net Wt.','Net Wt','Net Weight']),
+    pcs:fcol(hdrs,['Pcs.','Pcs','Quantity','Qty']),
+    totalAmt:fcol(hdrs,['Total Amt.','Total Amt','Total Amount','Amount']),
+    billAmt:fcol(hdrs,['Bill Amount','Bill Amt','Net Amount']),
+    labAmt:fcol(hdrs,['Lab. Amt.','Labour Amt','Making']),
+    metalAmt:fcol(hdrs,['Metal Amt.','Metal Amount']),
+  };
+  const n=v=>{const x=parseFloat(String(v||'').replace(/,/g,''));return isNaN(x)?0:x;};
+  const pd=v=>{if(!v)return null;if(v instanceof Date)return v;const d=new Date(v);return isNaN(d)?null:d;};
+  return data.map(r=>({
+    vouNo:String(r[C.vouNo]||''),date:pd(r[C.date]),
+    item:String(r[C.item]||''),metal:String(r[C.metal]||''),group:String(r[C.group]||''),
+    labelNo:String(r[C.labelNo]||''),aging:n(r[C.aging]),
+    salesman:String(r[C.salesman]||'Unknown'),carat:String(r[C.carat]||''),
+    grossWt:n(r[C.grossWt]),pcs:n(r[C.pcs])||1,totalAmt:n(r[C.totalAmt]),billAmt:n(r[C.billAmt]),
+    labAmt:n(r[C.labAmt]),metalAmt:n(r[C.metalAmt]),
+  })).filter(r=>r.totalAmt>0);
+}
+
+// ════════════════════════════════════════════════
+// COMPUTE
+// ════════════════════════════════════════════════
+function compute(stock,sales){
+  const d={};
+
+  // sold labels set for cross-match
+  const soldLabels=new Set(sales.map(r=>r.labelNo).filter(Boolean));
+
+  // stock metrics
+  d.stock=stock;
+  d.totalLabels=stock.length;
+  d.totalValue=stock.reduce((s,r)=>s+r.value,0);
+  d.totalGW=stock.reduce((s,r)=>s+r.grossWt,0);
+  d.avgDays=stock.length?stock.reduce((s,r)=>s+r.days,0)/stock.length:0;
+  d.deadItems=stock.filter(r=>r.days>365).sort((a,b)=>b.value-a.value);
+  d.deadCount=d.deadItems.length;
+  d.deadValue=d.deadItems.reduce((s,r)=>s+r.value,0);
+  d.deadPct=d.totalLabels?(d.deadCount/d.totalLabels*100):0;
+  d.slowItems=stock.filter(r=>r.days>=91&&r.days<=365).sort((a,b)=>b.value-a.value);
+  d.slowCount=d.slowItems.length;
+  d.slowValue=d.slowItems.reduce((s,r)=>s+r.value,0);
+
+  // confirmed dead = 365+ AND never appeared in sales register
+  d.deadItems=d.deadItems.map(r=>({...r,confirmed:!soldLabels.has(r.label)}));
+
+  // age buckets
+  const bins=[{l:'0–30 Days',a:0,b:30},{l:'31–60 Days',a:31,b:60},{l:'61–90 Days',a:61,b:90},{l:'91–180 Days',a:91,b:180},{l:'181–365 Days',a:181,b:365},{l:'365+ Days',a:366,b:99999}];
+  d.ageBuckets=bins.map(bn=>{
+    const it=stock.filter(r=>r.days>=bn.a&&r.days<=bn.b);
+    return{lbl:bn.l,labels:it.length,value:it.reduce((s,r)=>s+r.value,0),grossWt:it.reduce((s,r)=>s+r.grossWt,0)};
+  });
+
+  // metal wise stock
+  const mMap={};
+  stock.forEach(r=>{const k=r.carat||'Other';if(!mMap[k])mMap[k]={labels:0,gw:0,value:0};mMap[k].labels++;mMap[k].gw+=r.grossWt;mMap[k].value+=r.value;});
+  d.metalWise=Object.entries(mMap).map(([k,v])=>({carat:k,...v})).sort((a,b)=>b.value-a.value);
+
+  // ── Aging × Karat cross matrix ──
+  const allKarats=[...new Set(stock.map(r=>r.carat||'Other'))].sort();
+  d.agingKaratMatrix=bins.map(bn=>{
+    const it=stock.filter(r=>r.days>=bn.a&&r.days<=bn.b);
+    const byKarat={};
+    allKarats.forEach(k=>{
+      const ki=it.filter(r=>(r.carat||'Other')===k);
+      byKarat[k]={labels:ki.length,gw:ki.reduce((s,r)=>s+r.grossWt,0)};
+    });
+    return{lbl:bn.l,byKarat};
+  });
+  d.allKarats=allKarats;
+
+  // ── Karat-wise Net Weight Grand Total ──
+  d.karatGW=allKarats.map(k=>{
+    const ki=stock.filter(r=>(r.carat||'Other')===k);
+    return{carat:k,labels:ki.length,gw:ki.reduce((s,r)=>s+r.grossWt,0),value:ki.reduce((s,r)=>s+r.value,0)};
+  }).sort((a,b)=>b.gw-a.gw);
+
+  // supplier wise
+  const sMap={};
+  stock.forEach(r=>{const k=r.supp||'Unknown';if(!sMap[k])sMap[k]={labels:0,gw:0,value:0,dead:0};sMap[k].labels++;sMap[k].gw+=r.grossWt;sMap[k].value+=r.value;if(r.days>365)sMap[k].dead++;});
+  d.suppWise=Object.entries(sMap).map(([k,v])=>({supp:k,...v,deadPct:v.labels?v.dead/v.labels*100:0})).sort((a,b)=>b.value-a.value);
+
+  // SALES
+  d.sales=sales;
+  d.totalSales=sales.reduce((s,r)=>s+r.totalAmt,0);
+  d.totalBill=sales.reduce((s,r)=>s+r.billAmt,0);
+  const ubills=new Set(sales.map(r=>r.vouNo));
+  d.uniqueBills=ubills.size;
+  d.avgBill=d.uniqueBills?d.totalSales/d.uniqueBills:0;
+
+  const dates=sales.map(r=>r.date).filter(Boolean);
+  d.dateMin=dates.length?new Date(Math.min(...dates)):null;
+  d.dateMax=dates.length?new Date(Math.max(...dates)):null;
+  d.salesMonths=(d.dateMin&&d.dateMax)?Math.max(1,Math.round((d.dateMax-d.dateMin)/(1000*60*60*24*30.44))):1;
+
+  // month-wise
+  const moMap={};
+  sales.forEach(r=>{if(!r.date)return;const k=`${r.date.getFullYear()}-${String(r.date.getMonth()+1).padStart(2,'0')}`;moMap[k]=(moMap[k]||0)+r.totalAmt;});
+  d.monthSales=Object.entries(moMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>({month:k,amt:v}));
+
+  // day-wise (single month)
+  if(d.salesMonths<=2){
+    const dyMap={};
+    sales.forEach(r=>{if(!r.date)return;const dy=r.date.getDate();dyMap[dy]=(dyMap[dy]||0)+r.totalAmt;});
+    d.daySales=Object.entries(dyMap).sort((a,b)=>+a[0]-+b[0]).map(([k,v])=>({day:+k,amt:v}));
+  }
+
+  // group sales
+  const gMap={};
+  sales.forEach(r=>{const k=r.group||r.metal||'Other';if(!gMap[k])gMap[k]={items:0,amt:0};gMap[k].items++;gMap[k].amt+=r.totalAmt;});
+  d.groupSales=Object.entries(gMap).map(([k,v])=>({group:k,...v})).sort((a,b)=>b.amt-a.amt);
+
+  // bill size distribution
+  const billsByNo={};
+  sales.forEach(r=>{if(!billsByNo[r.vouNo])billsByNo[r.vouNo]=0;billsByNo[r.vouNo]+=r.totalAmt;});
+  const billAmts=Object.values(billsByNo);
+  const distBins=[{l:'<₹10K',a:0,b:10000},{l:'₹10K–25K',a:10000,b:25000},{l:'₹25K–50K',a:25000,b:50000},{l:'₹50K–1L',a:50000,b:100000},{l:'₹1L–5L',a:100000,b:500000},{l:'₹5L+',a:500000,b:Infinity}];
+  d.billDist=distBins.map(bn=>({lbl:bn.l,count:billAmts.filter(a=>a>=bn.a&&a<bn.b).length,value:billAmts.filter(a=>a>=bn.a&&a<bn.b).reduce((s,a)=>s+a,0)}));
+
+  // salesman
+  const salMap={};
+  sales.forEach(r=>{const k=r.salesman||'Unknown';if(!salMap[k])salMap[k]={bills:new Set(),items:0,amt:0,moMap:{}};salMap[k].bills.add(r.vouNo);salMap[k].items++;salMap[k].amt+=r.totalAmt;if(r.date){const mo=`${r.date.getFullYear()}-${String(r.date.getMonth()+1).padStart(2,'0')}`;salMap[k].moMap[mo]=(salMap[k].moMap[mo]||0)+r.totalAmt;}});
+  d.salesmen=Object.entries(salMap).map(([k,v])=>({name:k,bills:v.bills.size,items:v.items,amt:v.amt,avgBill:v.bills.size?v.amt/v.bills.size:0,moMap:v.moMap})).sort((a,b)=>b.amt-a.amt);
+
+  // monthly salesman matrix (if >1 month)
+  if(d.salesMonths>1&&d.monthSales.length>1){
+    d.months=d.monthSales.map(m=>m.month);
+    d.salMonthMatrix=d.salesmen.slice(0,8).map(s=>({name:s.name,data:d.months.map(m=>s.moMap[m]||0)}));
+  }
+
+  // aging at sale
+  d.agingAtSale=bins.map(bn=>{const it=sales.filter(r=>r.aging>=bn.a&&r.aging<=bn.b);return{lbl:bn.l,items:it.length,amt:it.reduce((s,r)=>s+r.totalAmt,0)};});
+
+  // ABC analysis
+  const catStockMap={},catSalesMap={};
+  stock.forEach(r=>{const k=r.carat||'Other';if(!catStockMap[k])catStockMap[k]={labels:0,value:0};catStockMap[k].labels++;catStockMap[k].value+=r.value;});
+  sales.forEach(r=>{const k=r.carat||r.group||'Other';if(!catSalesMap[k])catSalesMap[k]={items:0,amt:0};catSalesMap[k].items++;catSalesMap[k].amt+=r.totalAmt;});
+  const allCats=new Set([...Object.keys(catStockMap),...Object.keys(catSalesMap)]);
+  const catList=[...allCats].map(cat=>({cat,stockLabels:catStockMap[cat]?.labels||0,stockValue:catStockMap[cat]?.value||0,salesItems:catSalesMap[cat]?.items||0,salesAmt:catSalesMap[cat]?.amt||0,}));
+  catList.sort((a,b)=>b.salesAmt-a.salesAmt);
+  const totSales=catList.reduce((s,c)=>s+c.salesAmt,0);
+  let cumPct=0;
+  catList.forEach(c=>{cumPct+=totSales?c.salesAmt/totSales*100:0;c.cumPct=cumPct;c.abc=cumPct<=70?'A':cumPct<=90?'B':'C';const moAvg=c.salesItems/d.salesMonths;c.velocity=c.stockLabels&&moAvg>0?(c.stockLabels/moAvg).toFixed(1):'∞';});
+  d.abcList=catList;
+
+  // reorder
+  d.reorder=catList.map(c=>{
+    const moAvg=+(c.salesItems/d.salesMonths).toFixed(1);
+    const moLeft=moAvg>0?+(c.stockLabels/moAvg).toFixed(1):999;
+    const turnover=c.stockLabels?+((c.salesItems/d.salesMonths*12)/c.stockLabels).toFixed(2):0;
+    return{cat:c.cat,stockLabels:c.stockLabels,moAvg,moLeft,turnover,abc:c.abc};
+  }).sort((a,b)=>a.moLeft-b.moLeft);
+
+  // FAST MOVING ITEM ANALYSIS (item-name level, from sales register)
+  const refDate=d.dateMax;
+  const imMap={};
+  sales.forEach(r=>{
+    const k=(r.item||'Unknown').trim().toUpperCase();
+    if(!imMap[k])imMap[k]={item:r.item||'Unknown',caratMap:{},pcs:0,netWt:0,amt:0,txns:0,first:r.date,last:r.date,d0_90:0,d91_180:0};
+    const it=imMap[k];
+    const ck=r.carat||'Other';it.caratMap[ck]=(it.caratMap[ck]||0)+1;
+    it.pcs+=r.pcs||1;it.netWt+=r.grossWt;it.amt+=r.totalAmt;it.txns++;
+    if(r.date){
+      if(!it.first||r.date<it.first)it.first=r.date;
+      if(!it.last||r.date>it.last)it.last=r.date;
+      if(refDate){
+        const age=Math.round((refDate-r.date)/(1000*60*60*24));
+        if(age>=0&&age<=90)it.d0_90+=r.pcs||1;
+        else if(age>90&&age<=180)it.d91_180+=r.pcs||1;
+      }
+    }
+  });
+  let itemList=Object.values(imMap).map(it=>{
+    const carat=Object.entries(it.caratMap).sort((a,b)=>b[1]-a[1])[0]?.[0]||'Other';
+    const avgNetWt=it.pcs?it.netWt/it.pcs:(it.txns?it.netWt/it.txns:0);
+    const moVelocity=+(it.txns/d.salesMonths).toFixed(1);
+    const daysSinceLast=(refDate&&it.last)?Math.round((refDate-it.last)/(1000*60*60*24)):null;
+    return{item:it.item,carat,pcs:it.pcs,txns:it.txns,netWt:it.netWt,avgNetWt,amt:it.amt,
+      d0_90:it.d0_90,d91_180:it.d91_180,moVelocity,daysSinceLast,first:it.first,last:it.last};
+  });
+  itemList.sort((a,b)=>b.pcs-a.pcs);
+  const totPcs=itemList.reduce((s,r)=>s+r.pcs,0);
+  let cum=0;
+  itemList.forEach(r=>{
+    cum+=totPcs?r.pcs/totPcs*100:0;
+    r.cumPct=cum;
+    r.status=cum<=70?'Fast Moving':cum<=90?'Moderate':'Slow';
+  });
+  d.itemAnalysis=itemList;
+  d.fastMovingItems=itemList.filter(r=>r.status==='Fast Moving');
+  d.itemsSold0_90=itemList.filter(r=>r.d0_90>0);
+  d.itemsSold91_180=itemList.filter(r=>r.d91_180>0);
+  d.avgNetWtFast=d.fastMovingItems.length?d.fastMovingItems.reduce((s,r)=>s+r.avgNetWt,0)/d.fastMovingItems.length:0;
+  d.avgNetWtAll=itemList.length?itemList.reduce((s,r)=>s+r.avgNetWt,0)/itemList.length:0;
+
+  return d;
+}
+
+// ════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════
+const fmt=n=>{if(!n||isNaN(n))return'₹0';if(n>=10000000)return'₹'+(n/10000000).toFixed(2)+' Cr';if(n>=100000)return'₹'+(n/100000).toFixed(1)+' L';if(n>=1000)return'₹'+(n/1000).toFixed(0)+' K';return'₹'+Math.round(n).toLocaleString('en-IN');};
+const fmtF=n=>{if(!n)return'₹0';if(n>=10000000)return'₹'+(n/10000000).toFixed(2)+' Cr';if(n>=100000)return'₹'+(n/100000).toFixed(2)+' L';return'₹'+Math.round(n).toLocaleString('en-IN');};
+const fN=n=>Math.round(n||0).toLocaleString('en-IN');
+const fW=n=>n>=1000?(n/1000).toFixed(2)+' kg':n.toFixed(2)+' g';
+const fD=d=>d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'';
+const fMo=k=>{if(!k)return'';const[y,m]=k.split('-');const names=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${names[+m-1]} ${y}`;};
+
+// ── Financial Year helpers (India: Apr–Mar) ──
+function getFY(date){
+  if(!date)return null;
+  const y=date.getFullYear(), m=date.getMonth(); // 0-indexed
+  // Apr(3)–Dec(11) belong to FY starting that year; Jan(0)–Mar(2) belong to FY starting prev year
+  const startYear=(m>=3)?y:y-1;
+  return`${startYear}-${String(startYear+1).slice(-2)}`;
+}
+function filterByFY(sales){
+  if(FY_FILTER==='all')return sales;
+  return sales.filter(r=>r.date&&getFY(r.date)===FY_FILTER);
+}
+function getAvailableFYs(sales){
+  const fys=new Set(sales.map(r=>r.date?getFY(r.date):null).filter(Boolean));
+  return[...fys].sort();
+}
+function fyLabel(fy){return fy==='all'?'All FY':`FY ${fy}`;}
+// Get FY-filtered months list for month dropdowns
+function getMonthsForFY(sales){
+  const moMap={};
+  sales.forEach(r=>{if(!r.date)return;const k=`${r.date.getFullYear()}-${String(r.date.getMonth()+1).padStart(2,'0')}`;moMap[k]=true;});
+  return Object.keys(moMap).sort();
+}
+
+Chart.defaults.color='#454f7a';
+Chart.defaults.borderColor='rgba(130,170,255,0.06)';
+Chart.defaults.font.family="'JetBrains Mono',monospace";
+Chart.defaults.font.size=10;
+
+function mkCh(id,type,labels,datasets,opts={}){
+  if(CH[id]){try{CH[id].destroy();}catch(e){}}
+  const ctx=document.getElementById(id);if(!ctx)return;
+  CH[id]=new Chart(ctx,{type,data:{labels,datasets},options:{
+    responsive:true,maintainAspectRatio:true,animation:{duration:700},
+    plugins:{
+      legend:{display:opts.legend??false,position:'bottom',labels:{boxWidth:9,padding:13,color:'#8d96c2',font:{size:10}}},
+      tooltip:{backgroundColor:'#0d1126',borderColor:'rgba(90,209,255,.3)',borderWidth:1,titleColor:'#5ad1ff',bodyColor:'#8d96c2',padding:10}
+    },
+    scales:opts.scales||{},
+    ...(opts.extra||{})
+  }});
+}
+
+function kpi(lbl,val,hint,cls=''){return`<div class="kpi ${cls}"><div class="kpi-lbl">${lbl}</div><div class="kpi-val ${cls==='danger'?'red':cls==='warn'?'amber':cls==='ok'?'green':cls==='info'?'blue':''}">${val}</div><div class="kpi-sub">${hint}</div></div>`;}
+function ins(ico,ttl,txt){return`<div class="ins"><div class="ins-ico">${ico}</div><div><div class="ins-ttl">${ttl}</div><div class="ins-txt">${txt}</div></div></div>`;}
+function alrt(ico,txt,cls='danger'){return`<div class="alrt ${cls}"><div class="alrt-ico">${ico}</div><div>${txt}</div></div>`;}
+
+function filterTable(tbodyId,q){
+  const rows=document.getElementById(tbodyId)?.querySelectorAll('tr');
+  if(!rows)return;
+  const s=q.toLowerCase();
+  rows.forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(s)?'':'none';});
+}
+
+// ════════════════════════════════════════════════
+// RENDER OVERVIEW
+// ════════════════════════════════════════════════
+function renderOverview(){
+  const d=D;
+  document.getElementById('kpi-ov').innerHTML=
+    kpi('Total Stock Labels',fN(d.totalLabels),'Unique labels in stock','')+
+    kpi('Total Stock Value',fmt(d.totalValue),'At current gold rate','')+
+    kpi('Total Net Weight',fW(d.totalGW),'All metals combined','info')+
+    kpi('Avg Days in Stock',d.avgDays.toFixed(1),'Ideal < 90 days',d.avgDays>180?'danger':d.avgDays>90?'warn':'ok')+
+    kpi('Dead Stock (365+d)',fN(d.deadCount),`${d.deadPct.toFixed(1)}% of labels`,'danger')+
+    kpi('Dead Stock Value',fmt(d.deadValue),'Capital locked','danger')+
+    kpi('Total Sales',fmt(d.totalSales),`${d.salesMonths} month(s) data`,'ok')+
+    kpi('Avg Bill Value',fmt(d.avgBill),`${fN(d.uniqueBills)} unique bills`,'info');
+
+  let alerts='';
+  if(d.deadPct>25)alerts+=alrt('🚨',`<strong>Critical:</strong> ${d.deadPct.toFixed(1)}% of stock (${fN(d.deadCount)} labels · ${fmt(d.deadValue)}) has been lying 365+ days. Annual interest cost: <strong>${fmt(d.deadValue*.09)}</strong>. Liquidation strategy urgently needed.`);
+  if(d.avgDays>180)alerts+=alrt('⚠️',`<strong>Warning:</strong> Average stock age is ${d.avgDays.toFixed(0)} days — ideal is 60–90 days. Consider buying freeze on slow categories.`,'warn');
+  document.getElementById('alrt-ov').innerHTML=alerts;
+
+  const mData=d.metalWise.filter(m=>m.value>0).slice(0,8);
+  document.getElementById('cg-ov1').innerHTML=`
+    <div class="card c6"><div class="ctitle"><span class="cdot"></span>Metal-wise Stock Value</div><canvas id="ch-ov-pie"></canvas></div>
+    <div class="card c6"><div class="ctitle"><span class="cdot a"></span>Metal-wise Label Count</div><canvas id="ch-ov-bar"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-ov-pie','doughnut',mData.map(m=>m.carat),[{data:mData.map(m=>m.value),backgroundColor:PAL,borderWidth:1,borderColor:'#07070d',hoverOffset:7}],{legend:true,extra:{cutout:'63%'}});
+    mkCh('ch-ov-bar','bar',mData.map(m=>m.carat),[{data:mData.map(m=>m.labels),backgroundColor:PAL,borderRadius:4,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'}}}});
+  },50);
+
+  // overview: age buckets summary
+  const ageC=['#3ee8a8','#38e6d4','#9b6dff','#ffb454','#ff5d7a','#8b0000'];
+  document.getElementById('cg-ov2').innerHTML=`
+    <div class="card c12"><div class="ctitle"><span class="cdot r"></span>Stock Age Distribution</div><canvas id="ch-ov-age" style="max-height:180px;"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-ov-age','bar',D.ageBuckets.map(a=>a.lbl),[{data:D.ageBuckets.map(a=>a.labels),backgroundColor:ageC,borderRadius:5,borderSkipped:false,label:'Labels'}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'}}}});
+  },50);
+
+  const topM=d.metalWise[0],topS=d.salesmen[0];
+  document.getElementById('ins-ov').innerHTML=
+    ins('🥇',`${topM?.carat} Dominates Stock`,`<strong>${fN(topM?.labels)}</strong> labels · <strong>${fmt(topM?.value)}</strong> total value. Highest concentration category — track weekly.`)+
+    ins('💰','Sales Performance',`<strong>${fmt(d.totalSales)}</strong> over ${d.salesMonths} month(s). ${topS?`Top: <strong>${topS.name.split(' ')[0]}</strong> with <strong>${fmt(topS.amt)}</strong>.`:''}`)+
+    ins('⚠️','Capital at Risk',`<strong>${fmt(d.deadValue+d.slowValue)}</strong> locked in slow/dead stock. Est. annual interest loss: <strong>${fmt((d.deadValue+d.slowValue)*.09)}</strong> @ 9% p.a.`)+
+    ins('📊','Inventory Health Score',`Dead stock: <strong>${d.deadPct.toFixed(1)}%</strong> · Avg age: <strong>${d.avgDays.toFixed(0)} days</strong> · ${d.deadPct<10&&d.avgDays<90?'🟢 Healthy':d.deadPct<25&&d.avgDays<180?'🟡 Needs Attention':'🔴 Critical — Action Needed'}`);
+}
+
+// ════════════════════════════════════════════════
+// RENDER AGING
+// ════════════════════════════════════════════════
+function renderAging(){
+  const d=D,ageC=['#3ee8a8','#38e6d4','#9b6dff','#ffb454','#ff5d7a','#8b0000'];
+  document.getElementById('ag-badge').textContent='As on date';
+  document.getElementById('cg-ag').innerHTML=`
+    <div class="card c7"><div class="ctitle"><span class="cdot r"></span>Labels per Age Bucket</div><canvas id="ch-ag-bar" class="ch-t"></canvas></div>
+    <div class="card c5"><div class="ctitle"><span class="cdot a"></span>Value per Age Bucket</div><canvas id="ch-ag-pie" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-ag-bar','bar',d.ageBuckets.map(a=>a.lbl),[{data:d.ageBuckets.map(a=>a.labels),backgroundColor:ageC,borderRadius:5,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'}}}});
+    mkCh('ch-ag-pie','doughnut',d.ageBuckets.map(a=>a.lbl),[{data:d.ageBuckets.map(a=>a.value),backgroundColor:ageC,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'60%'}});
+  },50);
+
+  const tV=d.totalValue||1;
+  document.getElementById('ag-tbody').innerHTML=d.ageBuckets.map(r=>{
+    const cls=r.lbl.includes('365')?'tg-r':r.lbl.includes('181')?'tg-a':r.lbl.includes('91')?'tg-a':'tg-ok';
+    const sts=r.lbl.includes('365')?'🔴 Dead Stock':r.lbl.includes('181')?'🟠 At Risk':r.lbl.includes('91')?'🟡 Slow Moving':r.lbl.includes('61')?'🟡 Watch':'🟢 Healthy';
+    return`<tr><td><span class="tg ${cls}">${r.lbl}</span></td><td class="mn">${fN(r.labels)}</td><td class="mn">${(r.labels/d.totalLabels*100).toFixed(1)}%</td><td class="mn">${fW(r.grossWt)}</td><td class="mn">${fmt(r.value)}</td><td class="mn">${(r.value/tV*100).toFixed(1)}%</td><td>${sts}</td></tr>`;
+  }).join('');
+
+  const maxL=Math.max(...d.ageBuckets.map(a=>a.labels));
+  document.getElementById('ag-bars').innerHTML=d.ageBuckets.map((r,i)=>`<div class="brow"><div class="blbl" style="width:100px">${r.lbl}</div><div class="btrack"><div class="bfill" style="width:${(r.labels/maxL*100).toFixed(1)}%;background:${ageC[i]};"></div></div><div class="bamt">${fN(r.labels)} · ${fmt(r.value)}</div></div>`).join('');
+
+  const worst=d.ageBuckets.find(a=>a.lbl.includes('91–180'));
+  document.getElementById('ins-ag').innerHTML=
+    ins('⏳','91–180 Days = Biggest Risk Zone',`<strong>${fmt(worst?.value||0)}</strong> in 91–180 day bucket (${fN(worst?.labels||0)} labels). These become dead stock soon. <strong>Initiate sales push immediately.</strong>`)+
+    ins('🔴',`${fN(d.deadCount)} Labels Over 1 Year Old`,`Worth <strong>${fmt(d.deadValue)}</strong>. Options: bulk return to supplier · melt & remake · targeted discount sale. Every month of delay = <strong>${fmt(d.deadValue*.09/12)}</strong> interest cost.`)+
+    ins('✅','Fresh Stock Check',`${((d.ageBuckets[0]?.labels||0)/d.totalLabels*100).toFixed(1)}% labels are under 30 days old. ${d.ageBuckets[0]?.labels<d.totalLabels*.1?'⚠️ Very low fresh stock — new inward needed.':'Good inward activity seen.'}`);
+
+  // ── Karat-wise Net Weight Summary ──
+  const totalGW=d.karatGW.reduce((s,r)=>s+r.gw,0)||1;
+  const gwColors=['#5ad1ff','#9b6dff','#3ee8a8','#ffb454','#ff5d7a','#38e6d4','#ff6dd6','#7ee85c','#8d96c2','#ff7d4d'];
+  const toKg=g=>(g/1000).toFixed(3)+' kg';
+  const karatGWEl=document.getElementById('karat-gw-section');
+  if(karatGWEl){
+    karatGWEl.innerHTML=`
+    <div class="slbl">Karat-wise Net Weight</div>
+    <div class="krow">${d.karatGW.map((r,i)=>`
+      <div class="kpi info" style="--kc:${gwColors[i%gwColors.length]}">
+        <div class="kpi-lbl">${r.carat}</div>
+        <div class="kpi-val blue">${toKg(r.gw)}</div>
+        <div class="kpi-sub">${fN(r.labels)} labels · ${(r.gw/totalGW*100).toFixed(1)}% of total NW</div>
+      </div>`).join('')}
+    </div>
+    <div class="tcard" style="margin-bottom:13px;">
+      <div class="thead"><div class="ttitle">Karat-wise Net Weight Detail</div><div class="badge b">All Karats</div></div>
+      <div class="tscroll"><table class="dt">
+        <thead><tr><th>Karat</th><th>Labels</th><th>% Labels</th><th>Net Weight (kg)</th><th>Stock Value</th></tr></thead>
+        <tbody>${d.karatGW.map((r,i)=>`<tr>
+          <td><span class="tg tg-g" style="background:${gwColors[i%gwColors.length]}22;color:${gwColors[i%gwColors.length]};border:1px solid ${gwColors[i%gwColors.length]}44">${r.carat}</span></td>
+          <td class="mn">${fN(r.labels)}</td>
+          <td class="mn">${(r.labels/d.totalLabels*100).toFixed(1)}%</td>
+          <td class="mn" style="color:var(--gold);font-weight:600;">${toKg(r.gw)}</td>
+                    <td class="mn">${fmt(r.value)}</td>
+        </tr>`).join('')}
+        <tr style="border-top:1px solid var(--border2);font-weight:700;">
+          <td style="color:var(--gold);">TOTAL</td>
+          <td class="mn" style="color:var(--text);">${fN(d.totalLabels)}</td>
+          <td class="mn">100%</td>
+          <td class="mn" style="color:var(--gold);font-weight:700;">${toKg(totalGW)}</td>
+                    <td class="mn">${fmt(d.totalValue)}</td>
+        </tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="slbl">Aging × Karat Cross Analysis</div>
+    <div class="tcard" style="margin-bottom:13px;">
+      <div class="thead"><div class="ttitle">Aging Bucket × Karat — Labels & Net Weight (kg)</div><div class="badge gold">Cross View</div></div>
+      <div class="tscroll"><table class="dt">
+        <thead><tr>
+          <th>Age Bucket</th>
+          ${d.allKarats.map((k,i)=>`<th style="color:${gwColors[i%gwColors.length]}">${k}<br><span style="font-size:8px;opacity:.7">Lbl / kg</span></th>`).join('')}
+          <th>Total Labels</th><th>Total NW (kg)</th>
+        </tr></thead>
+        <tbody>${d.agingKaratMatrix.map((row)=>{
+          const cls=row.lbl.includes('365')?'tg-r':row.lbl.includes('181')?'tg-a':row.lbl.includes('91')?'tg-a':'tg-ok';
+          const rowTotalLbl=Object.values(row.byKarat).reduce((s,v)=>s+v.labels,0);
+          const rowTotalGW=Object.values(row.byKarat).reduce((s,v)=>s+v.gw,0);
+          return`<tr>
+            <td><span class="tg ${cls}">${row.lbl}</span></td>
+            ${d.allKarats.map((k,ki)=>{
+              const v=row.byKarat[k]||{labels:0,gw:0};
+              return`<td class="mn" style="color:${gwColors[ki%gwColors.length]}">${v.labels>0?`${fN(v.labels)} / ${toKg(v.gw)}`:'-'}</td>`;
+            }).join('')}
+            <td class="mn" style="color:var(--text);font-weight:600;">${fN(rowTotalLbl)}</td>
+            <td class="mn" style="color:var(--gold);font-weight:600;">${toKg(rowTotalGW)}</td>
+          </tr>`;
+        }).join('')}
+        <tr style="border-top:1px solid var(--border2);">
+          <td style="color:var(--gold);font-weight:700;">TOTAL</td>
+          ${d.allKarats.map((k,ki)=>{
+            const tot=d.agingKaratMatrix.reduce((s,row)=>s+(row.byKarat[k]?.labels||0),0);
+            const totGW=d.agingKaratMatrix.reduce((s,row)=>s+(row.byKarat[k]?.gw||0),0);
+            return`<td class="mn" style="color:${gwColors[ki%gwColors.length]};font-weight:700;">${fN(tot)} / ${toKg(totGW)}</td>`;
+          }).join('')}
+          <td class="mn" style="color:var(--text);font-weight:700;">${fN(d.totalLabels)}</td>
+          <td class="mn" style="color:var(--gold);font-weight:700;">${toKg(totalGW)}</td>
+        </tr>
+        </tbody>
+      </table></div>
+    </div>`;
+  }
+}
+
+// ════════════════════════════════════════════════
+// RENDER DEAD STOCK
+// ════════════════════════════════════════════════
+function renderDead(){
+  const d=D;
+  document.getElementById('kpi-dead').innerHTML=
+    kpi('Dead Stock Labels',fN(d.deadCount),`${d.deadPct.toFixed(1)}% of all labels`,'danger')+
+    kpi('Dead Stock Value',fmt(d.deadValue),'Capital completely locked','danger')+
+    kpi('Dead Net Weight',fW(d.deadItems.reduce((s,r)=>s+r.grossWt,0)),'Physical weight','warn')+
+    kpi('Confirmed Dead',fN(d.deadItems.filter(r=>r.confirmed).length),'Never sold in history','danger')+
+    kpi('Est. Annual Cost',fmt(d.deadValue*.09),'Interest @ 9% p.a.','danger');
+
+  document.getElementById('alrt-dead').innerHTML=alrt('💀',`<strong>Dead Stock Alert:</strong> ${fN(d.deadCount)} labels (${d.deadPct.toFixed(1)}%) worth ${fmt(d.deadValue)} have been unsold for 365+ days. <strong>Confirmed dead</strong> = item never appeared in sales register (cross-matched). Urgent action required.`);
+
+  // Dead stock by supplier chart
+  const deadBySupp={};
+  d.deadItems.forEach(r=>{deadBySupp[r.supp]=(deadBySupp[r.supp]||0)+1;});
+  const dsK=Object.entries(deadBySupp).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  document.getElementById('cg-dead').innerHTML=`
+    <div class="card c6"><div class="ctitle"><span class="cdot r"></span>Dead Stock by Supplier</div><canvas id="ch-dead-sup" class="ch-t"></canvas></div>
+    <div class="card c6"><div class="ctitle"><span class="cdot a"></span>Dead Stock by Metal</div><canvas id="ch-dead-metal" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-dead-sup','bar',dsK.map(e=>e[0]),[{data:dsK.map(e=>e[1]),backgroundColor:PAL,borderRadius:4,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxRotation:35}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'}}}});
+    const deadByM={};d.deadItems.forEach(r=>{deadByM[r.carat]=(deadByM[r.carat]||0)+r.value;});
+    const dmK=Object.entries(deadByM).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    mkCh('ch-dead-metal','doughnut',dmK.map(e=>e[0]),[{data:dmK.map(e=>e[1]),backgroundColor:PAL,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'58%'}});
+  },50);
+
+  document.getElementById('dead-tbody').innerHTML=d.deadItems.slice(0,100).map(r=>{
+    const mc=r.carat?.includes('KT')?'tg-g':r.carat==='SIL'?'tg-s':'tg-a';
+    const conf=r.confirmed?'<span class="pill crit">✕ Confirmed Dead</span>':'<span class="pill warn">~ May have sold</span>';
+    return`<tr><td class="mn">${r.label}</td><td>${r.item}</td><td><span class="tg ${mc}">${r.carat}</span></td><td>${r.supp}</td><td><span class="pill crit">⚠ ${fN(r.days)}d</span></td><td class="mn">${r.grossWt.toFixed(2)}</td><td class="mn" style="color:var(--red)">${fmt(r.value)}</td><td>${conf}</td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// RENDER SLOW MOVING
+// ════════════════════════════════════════════════
+function renderSlow(){
+  const d=D;
+  document.getElementById('kpi-slow').innerHTML=
+    kpi('Slow Moving (91–365d)',fN(d.slowCount),'Labels at risk','warn')+
+    kpi('Value at Risk',fmt(d.slowValue),'91–365 day bucket','warn')+
+    kpi('As % of Stock Value',(d.totalValue?(d.slowValue/d.totalValue*100):0).toFixed(1)+'%','Significant exposure','warn')+
+    kpi('Fresh Sold (0–30d)',fN(d.agingAtSale[0]?.items||0),'Items sold quickly','ok');
+
+  const ageC=['#3ee8a8','#38e6d4','#9b6dff','#ffb454','#ff5d7a','#8b0000'];
+  document.getElementById('cg-slow').innerHTML=`
+    <div class="card c5"><div class="ctitle"><span class="cdot a"></span>Aging at Time of Sale</div><canvas id="ch-slow-sale" class="ch-t"></canvas></div>
+    <div class="card c7"><div class="ctitle"><span class="cdot b"></span>Slow Moving — By Metal Value</div><canvas id="ch-slow-m" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-slow-sale','doughnut',d.agingAtSale.map(a=>a.lbl),[{data:d.agingAtSale.map(a=>a.items),backgroundColor:ageC,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'60%'}});
+    const sm={};d.slowItems.forEach(r=>{sm[r.carat]=(sm[r.carat]||0)+r.value;});
+    const smK=Object.entries(sm).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    mkCh('ch-slow-m','bar',smK.map(e=>e[0]),[{data:smK.map(e=>e[1]),backgroundColor:PAL,borderRadius:4,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+  },50);
+
+  document.getElementById('slow-tbody').innerHTML=d.slowItems.slice(0,100).map(r=>{
+    const mc=r.carat?.includes('KT')?'tg-g':r.carat==='SIL'?'tg-s':'tg-a';
+    const pc=r.days>270?'crit':'warn';
+    return`<tr><td class="mn">${r.label}</td><td>${r.item}</td><td><span class="tg ${mc}">${r.carat}</span></td><td>${r.supp}</td><td><span class="pill ${pc}">⏳ ${fN(r.days)}d</span></td><td class="mn">${r.grossWt.toFixed(2)}</td><td class="mn" style="color:var(--amber)">${fmt(r.value)}</td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// RENDER ABC
+// ════════════════════════════════════════════════
+function renderABC(){
+  const d=D;
+  const aCount=d.abcList.filter(c=>c.abc==='A').length;
+  const bCount=d.abcList.filter(c=>c.abc==='B').length;
+  const cCount=d.abcList.filter(c=>c.abc==='C').length;
+  const aVal=d.abcList.filter(c=>c.abc==='A').reduce((s,c)=>s+c.stockValue,0);
+  const cVal=d.abcList.filter(c=>c.abc==='C').reduce((s,c)=>s+c.stockValue,0);
+
+  document.getElementById('alrt-abc').innerHTML=alrt('🔠',`ABC Analysis based on sales revenue contribution. <strong>A-class</strong> (top 70% revenue) = must always have stock · <strong>B-class</strong> (next 20%) = moderate stock · <strong>C-class</strong> (bottom 10%) = minimize / exit. Based on ${d.salesMonths} month(s) of sales data.`,'info');
+
+  document.getElementById('kpi-abc').innerHTML=
+    kpi('A-Class Categories',fN(aCount),`${fmt(aVal)} stock value`,'ok')+
+    kpi('B-Class Categories',fN(bCount),'Moderate priority','')+
+    kpi('C-Class Categories',fN(cCount),`${fmt(cVal)} locked — review`,'danger')+
+    kpi('Sales Months Used',d.salesMonths,'More months = better accuracy','info');
+
+  document.getElementById('cg-abc').innerHTML=`
+    <div class="card c6"><div class="ctitle"><span class="cdot g"></span>ABC — Sales Value Share</div><canvas id="ch-abc-pie" class="ch-t"></canvas></div>
+    <div class="card c6"><div class="ctitle"><span class="cdot a"></span>ABC — Stock Value Tied</div><canvas id="ch-abc-stock" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    const ac=['#3ee8a8','#5ad1ff','#ff5d7a'];
+    const abcAmt=['A','B','C'].map(x=>d.abcList.filter(c=>c.abc===x).reduce((s,c)=>s+c.salesAmt,0));
+    const abcStk=['A','B','C'].map(x=>d.abcList.filter(c=>c.abc===x).reduce((s,c)=>s+c.stockValue,0));
+    mkCh('ch-abc-pie','doughnut',['A — Fast','B — Medium','C — Slow'],[{data:abcAmt,backgroundColor:ac,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'60%'}});
+    mkCh('ch-abc-stock','bar',['A — Fast','B — Medium','C — Slow'],[{data:abcStk,backgroundColor:ac,borderRadius:5,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+  },50);
+
+  const abcAction={A:'✅ Maintain & Reorder',B:'📋 Monitor Quarterly',C:'🚨 Reduce / Exit'};
+  document.getElementById('abc-tbody').innerHTML=d.abcList.map(r=>{
+    const ac=r.abc==='A'?'tg-ok':r.abc==='B'?'tg-g':'tg-r';
+    const vcl=r.velocity==='∞'?'<span class="pill crit">No Sales</span>':`<span class="pill ${+r.velocity<3?'ok':+r.velocity<12?'warn':'crit'}">${r.velocity} mo</span>`;
+    return`<tr><td>${r.cat}</td><td class="mn">${fN(r.stockLabels)}</td><td class="mn">${fmt(r.stockValue)}</td><td class="mn">${fN(r.salesItems)}</td><td class="mn">${fmt(r.salesAmt)}</td><td>${vcl}</td><td><span class="tg ${ac} pill ${r.abc==='A'?'abc-a':r.abc==='B'?'abc-b':'abc-c'}">${r.abc}</span></td><td>${abcAction[r.abc]}</td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// RENDER SUPPLIERS
+// ════════════════════════════════════════════════
+function renderSuppliers(){
+  const d=D,top=d.suppWise.slice(0,12);
+  document.getElementById('cg-sup').innerHTML=`
+    <div class="card c8"><div class="ctitle"><span class="cdot"></span>Top Suppliers — Stock Value</div><canvas id="ch-sup-bar" class="ch-xl"></canvas></div>
+    <div class="card c4"><div class="ctitle"><span class="cdot b"></span>Label Share</div><canvas id="ch-sup-pie" class="ch-xl"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-sup-bar','bar',top.map(s=>s.supp),[{data:top.map(s=>s.value),backgroundColor:PAL,borderRadius:4,borderSkipped:false}],{extra:{indexAxis:'y'},scales:{x:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}},y:{grid:{display:false},ticks:{color:'#454f7a'}}}});
+    mkCh('ch-sup-pie','doughnut',top.slice(0,7).map(s=>s.supp),[{data:top.slice(0,7).map(s=>s.labels),backgroundColor:PAL,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'55%'}});
+  },50);
+
+  document.getElementById('sup-tbody').innerHTML=d.suppWise.map((r,i)=>{
+    const rc=r.deadPct>30?'crit':r.deadPct>15?'warn':'ok';
+    return`<tr><td class="mn" style="color:var(--gold)">#${i+1}</td><td>${r.supp}</td><td class="mn">${fN(r.labels)}</td><td class="mn">${fW(r.gw)}</td><td class="mn" style="color:var(--gold)">${fmt(r.value)}</td><td class="mn">${fmt(r.labels?r.value/r.labels:0)}</td><td class="mn">${fN(r.dead)}</td><td class="mn">${r.deadPct.toFixed(1)}%</td><td><span class="pill ${rc}">${r.deadPct.toFixed(1)}% dead</span></td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// REBUILD MONTH FILTER (called when FY changes)
+// ════════════════════════════════════════════════
+function rebuildSalesMonthFilter(){
+  const sel=document.getElementById('salesMonthFilter');
+  if(!sel)return;
+  const fyFiltered=filterByFY(D.sales);
+  const months=getMonthsForFY(fyFiltered);
+  let opts=`<option value="all">All Months${months.length>1?` (${months.length})`:''}</option>`;
+  months.forEach(m=>{opts+=`<option value="${m}">${fMo(m)}</option>`;});
+  sel.innerHTML=opts;
+  sel.style.display=months.length>1?'inline-block':'none';
+  sel.previousElementSibling.style.display=sel.style.display;
+  sel.value='all';
+}
+function rebuildSalManMonthFilter(){
+  const sel=document.getElementById('salManMonthFilter');
+  if(!sel)return;
+  const fyFiltered=filterByFY(D.sales);
+  const months=getMonthsForFY(fyFiltered);
+  let opts=`<option value="all">All Months${months.length>1?` (${months.length})`:''}</option>`;
+  months.forEach(m=>{opts+=`<option value="${m}">${fMo(m)}</option>`;});
+  sel.innerHTML=opts;
+  sel.style.display=months.length>1?'inline-block':'none';
+  sel.previousElementSibling.style.display=sel.style.display;
+  sel.value='all';
+}
+
+// ════════════════════════════════════════════════
+// RENDER SALES
+// ════════════════════════════════════════════════
+function renderSales(){
+  const d=D;
+
+  // Populate FY dropdown once
+  const fysel=document.getElementById('salesFYFilter');
+  if(fysel && fysel.options.length===0){
+    const fys=getAvailableFYs(d.sales);
+    let fyopts=`<option value="all">All FY</option>`;
+    fys.forEach(fy=>{fyopts+=`<option value="${fy}">FY ${fy}</option>`;});
+    fysel.innerHTML=fyopts;
+    fysel.style.display=fys.length>1?'inline-block':'none';
+    fysel.previousElementSibling.style.display=fysel.style.display;
+  }
+  fysel.value=FY_FILTER;
+
+  // Filter by FY first, then by month
+  const fyFiltered=filterByFY(d.sales);
+
+  // populate month dropdown (based on FY-filtered data)
+  const sel=document.getElementById('salesMonthFilter');
+  if(sel && sel.options.length===0){
+    const months=getMonthsForFY(fyFiltered);
+    let opts=`<option value="all">All Months${months.length>1?` (${months.length})`:''}</option>`;
+    months.forEach(m=>{opts+=`<option value="${m}">${fMo(m)}</option>`;});
+    sel.innerHTML=opts;
+    sel.style.display=months.length>1?'inline-block':'none';
+    sel.previousElementSibling.style.display=sel.style.display;
+  }
+  sel.value=SALES_MONTH;
+
+  // filter: FY already applied above, now filter by month
+  const filtered=(SALES_MONTH==='all')?fyFiltered:fyFiltered.filter(r=>r.date&&`${r.date.getFullYear()}-${String(r.date.getMonth()+1).padStart(2,'0')}`===SALES_MONTH);
+  const a=salesAgg(filtered);
+  const isSingleMonth=SALES_MONTH!=='all';
+  const monthsCount=isSingleMonth?1:d.salesMonths;
+
+  document.getElementById('kpi-sales').innerHTML=
+    kpi('Total Sales',fmt(a.totalSales),isSingleMonth?fMo(SALES_MONTH):`${d.salesMonths} month(s)`,'ok')+
+    kpi('Total Bill Amount',fmt(a.totalBill||a.totalSales),'Incl. GST','ok')+
+    kpi('Unique Bills',fN(a.uniqueBills),`${a.groupSales.length} categories`,'info')+
+    kpi('Avg Bill Value',fmt(a.avgBill),'Per unique voucher','')+
+    kpi('Top Category',a.groupSales[0]?.group||'-',`${fmt(a.groupSales[0]?.amt||0)} sales`,'');
+
+  // trend — month-wise when "All" + multi-month, else day-wise for the selected/only month
+  const trendEl=document.getElementById('cg-sales-trend');
+  if(!isSingleMonth && d.salesMonths>2 && d.monthSales.length>1){
+    trendEl.innerHTML=`<div class="card c12"><div class="ctitle"><span class="cdot g"></span>Month-wise Sales Trend</div><canvas id="ch-mo-sales" style="max-height:190px;"></canvas></div>`;
+    setTimeout(()=>{
+      mkCh('ch-mo-sales','line',d.monthSales.map(m=>m.month),[{data:d.monthSales.map(m=>m.amt),borderColor:'#5ad1ff',backgroundColor:'rgba(90,209,255,.1)',borderWidth:2,pointRadius:4,pointBackgroundColor:'#5ad1ff',fill:true,tension:.4}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+    },50);
+  }else if(a.daySales?.length){
+    trendEl.innerHTML=`<div class="card c12"><div class="ctitle"><span class="cdot g"></span>Day-wise Sales Trend${isSingleMonth?' — '+fMo(SALES_MONTH):''}</div><canvas id="ch-dy-sales" style="max-height:190px;"></canvas></div>`;
+    setTimeout(()=>{
+      mkCh('ch-dy-sales','line',a.daySales.map(x=>`${x.day}`),[{data:a.daySales.map(x=>x.amt),borderColor:'#5ad1ff',backgroundColor:'rgba(90,209,255,.1)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#5ad1ff',fill:true,tension:.4}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxTicksLimit:15}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+    },50);
+  }else{trendEl.innerHTML='';}
+
+  // mix
+  const topG=a.groupSales.slice(0,8);
+  document.getElementById('cg-sales-mix').innerHTML=`
+    <div class="card c5"><div class="ctitle"><span class="cdot"></span>Sales by Category</div><canvas id="ch-grp-pie" class="ch-t"></canvas></div>
+    <div class="card c7"><div class="ctitle"><span class="cdot a"></span>Category Sales Amount</div><canvas id="ch-grp-bar" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-grp-pie','doughnut',topG.map(g=>g.group),[{data:topG.map(g=>g.amt),backgroundColor:PAL,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'60%'}});
+    mkCh('ch-grp-bar','bar',topG.map(g=>g.group),[{data:topG.map(g=>g.amt),backgroundColor:PAL,borderRadius:4,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxRotation:35}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+  },50);
+
+  // bill distribution
+  document.getElementById('cg-bill-dist').innerHTML=`
+    <div class="card c7"><div class="ctitle"><span class="cdot b"></span>Bill Count by Size</div><canvas id="ch-bill-cnt" class="ch-t"></canvas></div>
+    <div class="card c5"><div class="ctitle"><span class="cdot p"></span>Bill Value by Size</div><canvas id="ch-bill-val" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-bill-cnt','bar',a.billDist.map(b=>b.lbl),[{data:a.billDist.map(b=>b.count),backgroundColor:PAL,borderRadius:4,borderSkipped:false,label:'Bills'}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a'}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'}}}});
+    mkCh('ch-bill-val','doughnut',a.billDist.map(b=>b.lbl),[{data:a.billDist.map(b=>b.value),backgroundColor:PAL,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'58%'}});
+  },50);
+
+  // aging at sale
+  const ageC=['#3ee8a8','#38e6d4','#9b6dff','#ffb454','#ff5d7a','#8b0000'];
+  document.getElementById('cg-aging-sale').innerHTML=`
+    <div class="card c6"><div class="ctitle"><span class="cdot a"></span>Items — Age When Sold</div><canvas id="ch-as-items" class="ch-t"></canvas></div>
+    <div class="card c6"><div class="ctitle"><span class="cdot g"></span>Revenue — Age When Sold</div><canvas id="ch-as-amt" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    mkCh('ch-as-items','bar',a.agingAtSale.map(x=>x.lbl),[{data:a.agingAtSale.map(x=>x.items),backgroundColor:ageC,borderRadius:4,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxRotation:25}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'}}}});
+    mkCh('ch-as-amt','doughnut',a.agingAtSale.map(x=>x.lbl),[{data:a.agingAtSale.map(x=>x.amt),backgroundColor:ageC,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'58%'}});
+  },50);
+}
+
+// ════════════════════════════════════════════════
+// RENDER SALESMAN
+// ════════════════════════════════════════════════
+function renderSalesman(){
+  const d=D;
+
+  // Populate FY dropdown once
+  const fysel=document.getElementById('salManFYFilter');
+  if(fysel && fysel.options.length===0){
+    const fys=getAvailableFYs(d.sales);
+    let fyopts=`<option value="all">All FY</option>`;
+    fys.forEach(fy=>{fyopts+=`<option value="${fy}">FY ${fy}</option>`;});
+    fysel.innerHTML=fyopts;
+    fysel.style.display=fys.length>1?'inline-block':'none';
+    fysel.previousElementSibling.style.display=fysel.style.display;
+  }
+  fysel.value=FY_FILTER;
+
+  // Filter by FY first
+  const fyFiltered=filterByFY(d.sales);
+
+  // populate month dropdown once (preserve current selection across re-renders)
+  const sel=document.getElementById('salManMonthFilter');
+  if(sel && sel.options.length===0){
+    const months=getMonthsForFY(fyFiltered);
+    let opts=`<option value="all">All Months${months.length>1?` (${months.length})`:''}</option>`;
+    months.forEach(m=>{opts+=`<option value="${m}">${fMo(m)}</option>`;});
+    sel.innerHTML=opts;
+    sel.style.display=months.length>1?'inline-block':'none';
+    sel.previousElementSibling.style.display=sel.style.display;
+  }
+  sel.value=SAL_MONTH;
+
+  // filter sales records by selected month, then re-aggregate salesman performance
+  const filtered=(SAL_MONTH==='all')?fyFiltered:fyFiltered.filter(r=>r.date&&`${r.date.getFullYear()}-${String(r.date.getMonth()+1).padStart(2,'0')}`===SAL_MONTH);
+  const isSingleMonth=SAL_MONTH!=='all';
+  const{salesmen,totalSales}=salesmanAgg(filtered);
+  const top=salesmen[0];
+
+  document.getElementById('kpi-sal').innerHTML=
+    kpi('Total Salesmen',fN(salesmen.length),'Active in period','')+
+    kpi('Top Performer',top?top.name.split(' ')[0]:'-',top?`${fmt(top.amt)} · ${fN(top.items)} items`:'','ok')+
+    kpi('Highest Avg Bill',fmt(salesmen.reduce((mx,s)=>s.avgBill>mx?s.avgBill:mx,0)),salesmen.reduce((mx,s,i,a)=>s.avgBill>a[mx].avgBill?i:mx,0)<salesmen.length?salesmen.reduce((mx,s,i,a)=>s.avgBill>a[mx]?.avgBill?i:mx,0).toString():'-','info')+
+    kpi('Sales Period',isSingleMonth?fMo(SAL_MONTH):`${d.salesMonths} Month(s)`,d.dateMin?`${fD(d.dateMin)} – ${fD(d.dateMax)}`:'','');
+
+  const maxA=salesmen[0]?.amt||1;
+  document.getElementById('sal-bars').innerHTML=salesmen.slice(0,12).map((s,i)=>{
+    const col=i===0?'#5ad1ff':i<3?'#3ee8a8':'#9b6dff';
+    return`<div class="brow"><div class="blbl" style="width:160px">${s.name}</div><div class="btrack"><div class="bfill" style="width:${(s.amt/maxA*100).toFixed(1)}%;background:${col};"></div></div><div class="bamt">${fmt(s.amt)}</div></div>`;
+  }).join('');
+
+  // charts
+  document.getElementById('cg-sal-charts').innerHTML=`
+    <div class="card c5"><div class="ctitle"><span class="cdot"></span>Sales Share by Salesman</div><canvas id="ch-sal-pie" class="ch-t"></canvas></div>
+    <div class="card c7"><div class="ctitle"><span class="cdot g"></span>Avg Bill Value by Salesman</div><canvas id="ch-sal-avg" class="ch-t"></canvas></div>`;
+  setTimeout(()=>{
+    const top8=salesmen.slice(0,8);
+    mkCh('ch-sal-pie','doughnut',top8.map(s=>s.name.split(' ')[0]),[{data:top8.map(s=>s.amt),backgroundColor:PAL,borderWidth:1,borderColor:'#07070d',hoverOffset:6}],{legend:true,extra:{cutout:'58%'}});
+    mkCh('ch-sal-avg','bar',top8.map(s=>s.name.split(' ')[0]),[{data:top8.map(s=>Math.round(s.avgBill)),backgroundColor:PAL,borderRadius:4,borderSkipped:false}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxRotation:35}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+  },50);
+
+  // monthly matrix (only meaningful for "All Months" + multi-month data)
+  const secEl=document.getElementById('sal-monthly-section');
+  if(!isSingleMonth&&d.salesMonths>1&&d.salMonthMatrix){
+    const months=d.months;
+    secEl.innerHTML=`
+      <div class="slbl">Month-wise Salesman Performance Matrix</div>
+      <div class="card" style="margin-bottom:13px;overflow-x:auto;">
+        <div class="ctitle"><span class="cdot p"></span>Monthly Sales by Salesman (₹)</div>
+        <canvas id="ch-sal-mo" style="max-height:280px;"></canvas>
+      </div>`;
+    setTimeout(()=>{
+      const datasets=d.salMonthMatrix.map((s,i)=>({label:s.name.split(' ')[0],data:s.data,backgroundColor:PAL[i]+'aa',borderColor:PAL[i],borderWidth:1.5,borderRadius:3,borderSkipped:false}));
+      mkCh('ch-sal-mo','bar',months,[...datasets],{legend:true,extra:{},scales:{x:{grid:{display:false},ticks:{color:'#454f7a'},stacked:false},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a',callback:v=>fmt(v)}}}});
+    },50);
+  }else{secEl.innerHTML='';}
+
+  document.getElementById('sal-period').textContent=isSingleMonth?fMo(SAL_MONTH):(d.dateMin?`${fD(d.dateMin)} – ${fD(d.dateMax)}`:'Period');
+
+  document.getElementById('sal-tbody').innerHTML=salesmen.map((s,i)=>{
+    const pct=(totalSales?s.amt/totalSales*100:0).toFixed(1);
+    const grade=+pct>=20?'A':+pct>=10?'B':+pct>=5?'C':'D';
+    const gc=grade==='A'?'tg-ok':grade==='B'?'tg-g':grade==='C'?'tg-a':'tg-s';
+    return`<tr><td class="mn" style="color:var(--gold)">#${i+1}</td><td style="color:var(--text);font-weight:500">${s.name}</td><td class="mn">${fN(s.bills)}</td><td class="mn">${fN(s.items)}</td><td class="mn" style="color:var(--green)">${fmt(s.amt)}</td><td class="mn">${fN(Math.round(s.avgBill))}</td><td class="mn">${pct}%</td><td><span class="tg ${gc}">${grade}</span></td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// RENDER REORDER
+// ════════════════════════════════════════════════
+function renderReorder(){
+  const d=D;
+  const crit=d.reorder.filter(r=>r.moLeft<2).length;
+  const over=d.reorder.filter(r=>r.moLeft>12&&r.moLeft<999).length;
+  document.getElementById('reorder-alrt').innerHTML=`Based on <strong>${d.salesMonths} month(s)</strong> of sales data · <strong>${crit}</strong> categories need immediate reorder · <strong>${over}</strong> categories are overstocked — stop buying.`;
+
+  document.getElementById('kpi-reorder').innerHTML=
+    kpi('Categories Analysed',fN(d.reorder.length),'From stock register','info')+
+    kpi('Order Immediately (<2mo)',fN(crit),'Critical — buy now','danger')+
+    kpi('Overstocked (>12mo)',fN(over),'Stop purchasing — capital block','warn')+
+    kpi('Sales Months Used',d.salesMonths,'More months = more accurate','');
+
+  // reorder chart
+  const top10=d.reorder.filter(r=>r.moLeft<999).slice(0,10);
+  document.getElementById('cg-reorder').innerHTML=`
+    <div class="card c12"><div class="ctitle"><span class="cdot b"></span>Months of Stock Remaining per Category (top 10)</div><canvas id="ch-ro-bar" style="max-height:200px;"></canvas></div>`;
+  setTimeout(()=>{
+    const bgC=top10.map(r=>r.moLeft<2?'#ff5d7a':r.moLeft<4?'#ffb454':r.moLeft>12?'#ffb454':'#3ee8a8');
+    mkCh('ch-ro-bar','bar',top10.map(r=>r.cat),[{data:top10.map(r=>r.moLeft),backgroundColor:bgC,borderRadius:4,borderSkipped:false,label:'Months of Stock'}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxRotation:35}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'},title:{display:true,text:'Months',color:'#454f7a'}}}});
+  },50);
+
+  document.getElementById('ro-tbody').innerHTML=d.reorder.map(r=>{
+    const mo=r.moLeft;
+    const st=mo<1?'🚨 Order Immediately':mo<2?'⚠️ Order Soon':mo<4?'🟡 Watch':mo>24?'🔴 Overstock — Buying STOP':mo>12?'🟠 High Stock':'🟢 Healthy';
+    const pc=mo<2?'crit':mo<4?'warn':mo>12?'warn':'ok';
+    const ac=r.abc==='A'?'abc-a':r.abc==='B'?'abc-b':'abc-c';
+    return`<tr><td>${r.cat}</td><td class="mn">${fN(r.stockLabels)}</td><td class="mn">${r.moAvg}/mo</td><td><span class="pill ${pc}">${mo>=999?'∞ No Sales':mo+' mo'}</span></td><td class="mn">${r.turnover}x/yr</td><td><span class="tg pill ${ac}">${r.abc}</span></td><td>${st}</td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// RENDER FAST MOVING
+// ════════════════════════════════════════════════
+function renderFastMoving(){
+  const d=D;
+  const fast=d.fastMovingItems.length;
+  document.getElementById('fm-alrt').innerHTML=`Based on <strong>${d.salesMonths} month(s)</strong> of sales data across <strong>${fN(d.itemAnalysis.length)}</strong> unique items · <strong>${fN(fast)}</strong> items classed Fast Moving · <strong>${fN(d.itemsSold0_90.length)}</strong> items sold in the last 90 days.`;
+
+  document.getElementById('kpi-fm').innerHTML=
+    kpi('Fast Moving Items',fN(fast),'Top 70% of pieces sold','ok')+
+    kpi('Sold in 0–90 Days',fN(d.itemsSold0_90.length),'Unique items, most recent quarter','info')+
+    kpi('Sold in 91–180 Days',fN(d.itemsSold91_180.length),'Unique items, previous quarter','')+
+    kpi('Avg Net Wt (Fast Movers)',d.avgNetWtFast.toFixed(2)+' g','Typical weight point selling','');
+
+  const top10=d.itemAnalysis.slice(0,10);
+  document.getElementById('cg-fm').innerHTML=`
+    <div class="card c12"><div class="ctitle"><span class="cdot g"></span>Top 10 Fast Moving Items (by pieces sold)</div><canvas id="ch-fm-bar" style="max-height:200px;"></canvas></div>`;
+  setTimeout(()=>{
+    const bgC=top10.map(r=>r.status==='Fast Moving'?'#3ee8a8':r.status==='Moderate'?'#ffb454':'#ff5d7a');
+    mkCh('ch-fm-bar','bar',top10.map(r=>r.item),[{data:top10.map(r=>r.pcs),backgroundColor:bgC,borderRadius:4,borderSkipped:false,label:'Pcs Sold'}],{scales:{x:{grid:{display:false},ticks:{color:'#454f7a',maxRotation:35}},y:{grid:{color:'rgba(130,170,255,0.05)'},ticks:{color:'#454f7a'},title:{display:true,text:'Pieces Sold',color:'#454f7a'}}}});
+  },50);
+
+  document.getElementById('fm-tbody').innerHTML=d.itemAnalysis.map(r=>{
+    const mc=r.carat?.includes('KT')?'tg-g':r.carat==='SIL'?'tg-s':'tg-a';
+    const sc=r.status==='Fast Moving'?'tg-ok':r.status==='Moderate'?'tg-a':'tg-s';
+    const metalAttr=String(r.carat||'Other').replace(/"/g,'&quot;');
+    return`<tr data-metal="${metalAttr}" data-status="${r.status}"><td>${r.item}</td><td><span class="tg ${mc}">${r.carat}</span></td><td class="mn">${fN(r.pcs)}</td><td class="mn">${r.d0_90?'<span class="pill ok">'+fN(r.d0_90)+'</span>':'–'}</td><td class="mn">${r.d91_180?'<span class="pill warn">'+fN(r.d91_180)+'</span>':'–'}</td><td class="mn">${r.avgNetWt.toFixed(2)} g</td><td class="mn">${r.moVelocity}/mo</td><td><span class="tg pill ${sc}">${r.status}</span></td></tr>`;
+  }).join('');
+
+  // Populate Metal filter dynamically from actual data values
+  const metalSel=document.getElementById('fm-metal-filter');
+  const uniqMetals=[...new Set(d.itemAnalysis.map(r=>r.carat||'Other'))].sort();
+  metalSel.innerHTML='<option value="">All Metals</option>'+uniqMetals.map(m=>`<option value="${m.replace(/"/g,'&quot;')}">${m}</option>`).join('');
+
+  // Populate Status filter dynamically (only statuses actually present)
+  const statusSel=document.getElementById('fm-status-filter');
+  const statusOrder=['Fast Moving','Moderate','Slow'];
+  const uniqStatus=statusOrder.filter(s=>d.itemAnalysis.some(r=>r.status===s));
+  statusSel.innerHTML='<option value="">All Status</option>'+uniqStatus.map(s=>`<option value="${s}">${s}</option>`).join('');
+
+  applyFMFilters();
+}
+
+function applyFMFilters(){
+  const q=(document.getElementById('fm-search')?.value||'').toLowerCase();
+  const metal=document.getElementById('fm-metal-filter')?.value||'';
+  const status=document.getElementById('fm-status-filter')?.value||'';
+  const rows=document.getElementById('fm-tbody')?.querySelectorAll('tr');
+  if(!rows)return;
+  rows.forEach(r=>{
+    const matchesSearch=!q||r.textContent.toLowerCase().includes(q);
+    const matchesMetal=!metal||r.getAttribute('data-metal')===metal;
+    const matchesStatus=!status||r.getAttribute('data-status')===status;
+    r.style.display=(matchesSearch&&matchesMetal&&matchesStatus)?'':'none';
+  });
+}
+
+// ════════════════════════════════════════════════
+// EXPORT EXCEL
+// ════════════════════════════════════════════════
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  const addSheet=(name,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,name);};
+
+  // Summary KPIs
+  addSheet('Summary',[
+    ['GURU KIRPA JEWELLERS — Inventory Intelligence Report'],[''],
+    ['Metric','Value'],
+    ['Total Stock Labels',D.totalLabels],
+    ['Total Stock Value (₹)',Math.round(D.totalValue)],
+    ['Total Net Weight (g)',D.totalGW.toFixed(2)],
+    ['Avg Days in Stock',D.avgDays.toFixed(1)],
+    ['Dead Stock Labels',D.deadCount],
+    ['Dead Stock Value (₹)',Math.round(D.deadValue)],
+    ['Dead Stock %',D.deadPct.toFixed(1)+'%'],
+    ['Total Sales (₹)',Math.round(D.totalSales)],
+    ['Unique Bills',D.uniqueBills],
+    ['Avg Bill Value (₹)',Math.round(D.avgBill)],
+    ['Sales Months',D.salesMonths],
+  ]);
+
+  // Dead Stock
+  addSheet('Dead Stock (365+d)',[
+    ['Label No','Item Name','Metal','Supplier','Days','Net Wt','Stock Value','Confirmed Dead'],
+    ...D.deadItems.map(r=>[r.label,r.item,r.carat,r.supp,r.days,r.grossWt.toFixed(2),Math.round(r.value),r.confirmed?'YES':'No'])
+  ]);
+
+  // Slow Moving
+  addSheet('Slow Moving (91-365d)',[
+    ['Label No','Item Name','Metal','Supplier','Days','Net Wt','Stock Value'],
+    ...D.slowItems.map(r=>[r.label,r.item,r.carat,r.supp,r.days,r.grossWt.toFixed(2),Math.round(r.value)])
+  ]);
+
+  // ABC
+  addSheet('ABC Analysis',[
+    ['Category','Stock Labels','Stock Value','Sales Items','Sales Amount','Velocity (mo)','ABC Class'],
+    ...D.abcList.map(r=>[r.cat,r.stockLabels,Math.round(r.stockValue),r.salesItems,Math.round(r.salesAmt),r.velocity,r.abc])
+  ]);
+
+  // Salesman
+  addSheet('Salesman Performance',[
+    ['Salesman','Bills','Items','Total Sales (₹)','Avg Bill (₹)'],
+    ...D.salesmen.map(s=>[s.name,s.bills,s.items,Math.round(s.amt),Math.round(s.avgBill)])
+  ]);
+
+  // Reorder
+  addSheet('Reorder Intel',[
+    ['Category','Stock Labels','Monthly Avg Sales','Months of Stock','Turnover Ratio','ABC','Status'],
+    ...D.reorder.map(r=>[r.cat,r.stockLabels,r.moAvg,r.moLeft>=999?'No Sales':r.moLeft,r.turnover,r.abc,r.moLeft<2?'Order Immediately':r.moLeft<4?'Order Soon':r.moLeft>12?'Overstocked':'Healthy'])
+  ]);
+
+  // Fast Moving Items
+  addSheet('Fast Moving Items',[
+    ['Item Name','Metal','Total Pcs Sold','Sold 0-90 Days','Sold 91-180 Days','Avg Net Wt (g)','Monthly Velocity','Status'],
+    ...D.itemAnalysis.map(r=>[r.item,r.carat,r.pcs,r.d0_90,r.d91_180,r.avgNetWt.toFixed(2),r.moVelocity,r.status])
+  ]);
+
+  // Suppliers
+  addSheet('Supplier Analysis',[
+    ['Supplier','Labels','Net Wt (g)','Stock Value','Dead Labels','Dead %'],
+    ...D.suppWise.map(r=>[r.supp,r.labels,r.gw.toFixed(2),Math.round(r.value),r.dead,r.deadPct.toFixed(1)+'%'])
+  ]);
+
+  XLSX.writeFile(wb,'APJ_Inventory_Report.xlsx');
+}
+
+// ════════════════════════════════════════════════
+// MAIN RUN
+// ════════════════════════════════════════════════
+async function run(){
+  document.getElementById('uploadScreen').style.display='none';
+  const ps=document.getElementById('procScreen');
+  ps.style.display='flex';
+
+  const msg=document.getElementById('procMsg');
+  const steps=[
+    ['Parsing stock register...',150],['Parsing sales register...',150],
+    ['Computing metrics & insights...',200],['Running ABC analysis...',100],
+    ['Building charts...',100],['Finalising dashboard...',100]
+  ];
+  for(const[m,t]of steps){msg.textContent=m;await new Promise(r=>setTimeout(r,t));}
+
+  const stock=parseStock(RAW.stock);
+  const sales=parseSales(RAW.sales);
+  D=compute(stock,sales);
+
+  // set header
+  const sName=extractName(RAW.stock);
+  document.getElementById('dTitle').innerHTML=sName?`${sName} <span>Dashboard</span>`:'Inventory <span>Dashboard</span>';
+  const now=new Date();
+  document.getElementById('dDate').textContent=`Generated: ${fD(now)}`;
+  const period=D.dateMin&&D.dateMax?`Stock as on date · Sales: ${fD(D.dateMin)} – ${fD(D.dateMax)} · ${D.salesMonths} month(s) · ${fN(stock.length)} labels · ${fN(sales.length)} sales records`:'Stock + Sales Analysis';
+  document.getElementById('dSub').textContent=period.toUpperCase();
+
+  // render all
+  renderOverview();renderAging();renderDead();renderSlow();renderABC();renderSuppliers();renderSales();renderSalesman();renderReorder();renderFastMoving();
+
+  ps.style.display='none';
+  document.getElementById('dash').style.display='block';
+  // Auto-save disabled — now saved manually via "Save to Cloud" button
+}
+
+function extractName(rows){
+  for(let i=0;i<Math.min(5,rows.length);i++){
+    const row=rows[i];if(!row)continue;
+    for(const cell of row){
+      const s=String(cell||'').trim();
+      if(s.length>3&&s.length<60&&/[A-Z]/.test(s)&&!/label|report|register|date|carat|days|gross|item|supp/i.test(s))return s;
+    }
+  }return null;
+}
+
+// tab switching
+function st(id,el){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('sec-'+id).classList.add('on');
+  el.classList.add('on');
+}
+
+// ════════════════════════════════════════════════
+// THEME TOGGLE
+// ════════════════════════════════════════════════
+function toggleTheme(){
+  const html=document.documentElement;
+  const isLight=html.getAttribute('data-theme')==='light';
+  if(isLight){
+    html.removeAttribute('data-theme');
+    document.getElementById('togIcon').textContent='☀️';
+    document.getElementById('togLabel').textContent='Light Mode';
+    localStorage.setItem('apj-theme','dark');
+    updateChartsTheme('dark');
+  } else {
+    html.setAttribute('data-theme','light');
+    document.getElementById('togIcon').textContent='🌙';
+    document.getElementById('togLabel').textContent='Dark Mode';
+    localStorage.setItem('apj-theme','light');
+    updateChartsTheme('light');
+  }
+}
+
+function updateChartsTheme(theme){
+  const gridColor = theme==='light' ? 'rgba(0,0,0,0.06)' : 'rgba(130,170,255,0.07)';
+  const tickColor = theme==='light' ? '#6b7280' : '#454f7a';
+  const labelColor = theme==='light' ? '#374151' : '#8d96c2';
+  Object.values(CH).forEach(chart=>{
+    if(!chart||!chart.options)return;
+    try{
+      const sc=chart.options.scales||{};
+      Object.values(sc).forEach(axis=>{
+        if(axis.grid) axis.grid.color=gridColor;
+        if(axis.ticks) axis.ticks.color=tickColor;
+      });
+      if(chart.options.plugins){
+        if(chart.options.plugins.legend&&chart.options.plugins.legend.labels)
+          chart.options.plugins.legend.labels.color=labelColor;
+      }
+      chart.update('none');
+    }catch(e){}
+  });
+}
+
+// Apply saved theme on load — apply directly, don't wait for DOMContentLoaded
+(function(){
+  const saved=localStorage.getItem('apj-theme');
+  if(saved==='light'){
+    document.documentElement.setAttribute('data-theme','light');
+  }
+  // Update button text after DOM is ready
+  function applyThemeUI(){
+    const icon=document.getElementById('togIcon');
+    const lbl=document.getElementById('togLabel');
+    if(!icon||!lbl) return;
+    const isLight=document.documentElement.getAttribute('data-theme')==='light';
+    icon.textContent=isLight?'🌙':'☀️';
+    lbl.textContent=isLight?'Dark Mode':'Light Mode';
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',applyThemeUI);
+  } else {
+    applyThemeUI();
+  }
+})();
+
+function reset(){
+  RAW={stock:null,sales:null};RAW_FILES.stock=null;RAW_FILES.sales=null;
+  D={};SALES_MONTH='all';SAL_MONTH='all';FY_FILTER='all';
+  Object.values(CH).forEach(c=>{try{c.destroy();}catch(e){}});
+  document.getElementById('uz-stock').classList.remove('done');
+  document.getElementById('uz-sales').classList.remove('done');
+  document.getElementById('goBtn').classList.remove('on');
+  document.getElementById('fi-stock').value='';
+  document.getElementById('fi-sales').value='';
+  document.getElementById('st-ok').textContent='✓ Loaded';
+  document.getElementById('sa-ok').textContent='✓ Loaded';
+  const sel=document.getElementById('salesMonthFilter');if(sel)sel.innerHTML='';
+  const sel2=document.getElementById('salManMonthFilter');if(sel2)sel2.innerHTML='';
+  const fysel=document.getElementById('salesFYFilter');if(fysel)fysel.innerHTML='';
+  const fysel2=document.getElementById('salManFYFilter');if(fysel2)fysel2.innerHTML='';
+  document.getElementById('dash').style.display='none';
+  document.getElementById('uploadScreen').style.display='flex';
+}
+
+// ════════════════════════════════════════════════
+// FIREBASE FUNCTIONS — Firestore Only (No Storage)
+// Raw parsed rows are saved, not the file
+// ════════════════════════════════════════════════
+function fbChip(txt,cls){
+  const c=document.getElementById('fbChip');
+  if(!c)return;
+  c.textContent=txt;c.className=`fb-chip ${cls}`;c.style.display='inline-block';
+  if(cls==='ok'||cls==='err')setTimeout(()=>{c.style.display='none';},4000);
+}
+
+// Firestore doesn't support nested arrays, so rows are saved as a JSON string
+// Chunk size 150 — keeps JSON string under 1MB
+async function saveChunked(colBase, rows){
+  const CHUNK=150;
+  const db=window.db;
+  // First delete old chunks
+  const old=await window.window.db.collection(colBase+'_chunks').get();
+  if(!old.empty){
+    const delBatch=window.window.db.batch();
+    old.docs.forEach(d=>delBatch.delete(d.ref));
+    await delBatch.commit();
+  }
+  // Convert rows to JSON string (fixes nested array issue)
+  const totalChunks=Math.ceil(rows.length/CHUNK);
+  for(let i=0;i<totalChunks;i++){
+    const chunk=rows.slice(i*CHUNK,(i+1)*CHUNK);
+    await window.window.db.collection(colBase+'_chunks').doc('chunk_'+i).set({
+      rowsJson: JSON.stringify(chunk),
+      idx: i
+    });
+  }
+  await window.window.db.collection(colBase+'_chunks').doc('__meta').set({
+    total: totalChunks,
+    rowCount: rows.length,
+    savedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+async function loadChunked(colBase){
+  const db=window.db;
+  const meta=await window.window.db.collection(colBase+'_chunks').doc('__meta').get();
+  if(!meta.exists)return null;
+  const total=meta.data().total;
+  const all=[];
+  for(let i=0;i<total;i++){
+    const doc=await window.window.db.collection(colBase+'_chunks').doc('chunk_'+i).get();
+    if(doc.exists){
+      const data=doc.data();
+      // Handle both rowsJson (new format) and rows (old format)
+      const parsed=data.rowsJson ? JSON.parse(data.rowsJson) : (data.rows||[]);
+      all.push(...parsed);
+    }
+  }
+  return all;
+}
+
+async function manualSaveToCloud(){
+  const btn=document.getElementById('saveCloudBtn');
+  if(!window.FB_READY){alert('Firebase is not connected.');return;}
+  if(!RAW.stock||!RAW.sales){alert('Upload an Excel file first to generate the dashboard.');return;}
+
+  // Disable button while saving
+  btn.disabled=true;
+  btn.textContent='☁️ Saving...';
+  btn.style.opacity='0.6';
+
+  const sName=extractName(RAW.stock)||'GKJ';
+  await fbSaveSession(sName);
+
+  // Reset button back to normal
+  btn.disabled=false;
+  btn.textContent='☁️ Save to Cloud';
+  btn.style.opacity='1';
+}
+
+async function fbSaveSession(storeName){
+  if(!window.FB_READY||!window.db)return;
+  try{
+    fbChip('☁ Saving stock rows...','busy');
+
+    // Stock rows Firestore mein chunked save
+    if(RAW.stock&&RAW.stock.length){
+      await saveChunked('gkj_stock', RAW.stock);
+    }
+    fbChip('☁ Saving sales rows...','busy');
+
+    // Sales rows Firestore mein chunked save
+    if(RAW.sales&&RAW.sales.length){
+      const salesSerializable=RAW.sales;
+      await saveChunked('gkj_sales', salesSerializable);
+    }
+
+    // Also save session summary (latest session marker)
+    await window.window.db.collection('gkj_sessions').doc('latest').set({
+      storeName:storeName||'GKJ',
+      stockRows:RAW.stock?.length||0,
+      salesRows:RAW.sales?.length||0,
+      summary:{
+        totalLabels:D.totalLabels||0,
+        totalValue:Math.round(D.totalValue||0),
+        totalSales:Math.round(D.totalSales||0),
+        deadCount:D.deadCount||0,
+        deadValue:Math.round(D.deadValue||0),
+        salesMonths:D.salesMonths||1,
+        avgDays:Math.round(D.avgDays||0),
+        uniqueBills:D.uniqueBills||0,
+        topMetal:D.metalWise?.[0]?.carat||null,
+        topSalesman:D.salesmen?.[0]?.name||null,
+      },
+      savedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    fbChip('✅ Saved to cloud!','ok');
+  }catch(err){
+    console.error('Firebase save error:',err);
+    fbChip('⚠ Cloud save failed: '+err.message,'err');
+  }
+}
+
+// "Load Latest Data" button — lets another person load it directly
+async function fbLoadLatest(){
+  if(!window.FB_READY){alert('Firebase is not connected.');return;}
+  // Check whether a latest session exists
+  const latestDoc=await window.window.db.collection('gkj_sessions').doc('latest').get();
+  if(!latestDoc.exists){
+    alert('No data has been saved to the cloud yet.\nSomeone needs to upload Excel files and generate the dashboard first.');
+    return;
+  }
+  const meta=latestDoc.data();
+  const sm=meta.summary||{};
+  const fmtINR=n=>n>=100000?`₹${(n/100000).toFixed(1)}L`:n>=1000?`₹${(n/1000).toFixed(0)}K`:`₹${n}`;
+  const savedAt=meta.savedAt?.toDate?.();
+  const dateStr=savedAt?savedAt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+
+  document.getElementById('fbModalTitle').textContent='☁️ Load Latest Cloud Data';
+  document.getElementById('fbModalBody').innerHTML=`
+    <div class="fb-item" style="cursor:default;margin-bottom:12px;">
+      <div class="fb-item-name">🏪 ${meta.storeName||'Store'}</div>
+      <div class="fb-item-meta">
+        📅 Saved: ${dateStr}<br>
+        📦 ${(sm.totalLabels||0).toLocaleString('en-IN')} labels · ${fmtINR(sm.totalValue||0)} stock value<br>
+        💰 ${fmtINR(sm.totalSales||0)} sales · ${sm.salesMonths||1} month(s)<br>
+        🔴 Dead: ${sm.deadCount||0} labels
+      </div>
+    </div>
+    <div class="alrt info" style="margin-bottom:12px;">
+      <div class="alrt-ico">💡</div>
+      <div>This data will be loaded from the cloud — no need to upload Excel files. The same data remains even after a refresh.</div>
+    </div>
+    <button class="fb-use-btn" onclick="fbDoLoadLatest('${meta.storeName||'GKJ'}')" style="width:100%;padding:10px;font-size:11px;border-radius:8px;">
+      ⚡ Load This Data & Open Dashboard
+    </button>
+    <div style="margin-top:10px;text-align:right;">
+      <button class="fb-use-btn" onclick="document.getElementById('fbModal').style.display='none'" style="border-color:var(--border2);background:var(--card2);color:var(--text2);">Cancel</button>
+    </div>`;
+  document.getElementById('fbModal').style.display='flex';
+}
+
+async function fbDoLoadLatest(storeName){
+  document.getElementById('fbModal').style.display='none';
+  document.getElementById('uploadScreen').style.display='none';
+  const ps=document.getElementById('procScreen');
+  ps.style.display='flex';
+  const msg=document.getElementById('procMsg');
+
+  try{
+    msg.textContent='Loading stock data from cloud...';
+    const stockRows=await loadChunked('gkj_stock');
+    if(!stockRows){ps.style.display='none';document.getElementById('uploadScreen').style.display='flex';alert('Stock data not found in cloud.');return;}
+
+    msg.textContent='Loading sales data from cloud...';
+    const salesRows=await loadChunked('gkj_sales');
+    if(!salesRows){ps.style.display='none';document.getElementById('uploadScreen').style.display='flex';alert('Sales data not found in cloud.');return;}
+
+    RAW.stock=stockRows;
+    RAW.sales=salesRows;
+
+    msg.textContent='Computing dashboard...';
+    await new Promise(r=>setTimeout(r,200));
+
+    const stock=parseStock(RAW.stock);
+    const sales=parseSales(RAW.sales);
+    D=compute(stock,sales);
+
+    document.getElementById('dTitle').innerHTML=storeName?`${storeName} <span>Dashboard</span>`:'Inventory <span>Dashboard</span>';
+    const now=new Date();
+    document.getElementById('dDate').textContent=`Loaded from Cloud: ${fD(now)}`;
+    const period=D.dateMin&&D.dateMax?`Stock · Sales: ${fD(D.dateMin)} – ${fD(D.dateMax)} · ${D.salesMonths} month(s) · ${fN(stock.length)} labels · ${fN(sales.length)} sales records`:'Stock + Sales Analysis';
+    document.getElementById('dSub').textContent=period.toUpperCase();
+
+    renderOverview();renderAging();renderDead();renderSlow();renderABC();renderSuppliers();renderSales();renderSalesman();renderReorder();renderFastMoving();
+
+    ps.style.display='none';
+    document.getElementById('dash').style.display='block';
+    fbChip('✅ Cloud data loaded!','ok');
+
+  }catch(err){
+    console.error('Load error:',err);
+    ps.style.display='none';
+    document.getElementById('uploadScreen').style.display='flex';
+    alert('Load failed: '+err.message);
+  }
+}
+
+async function fbShowHistory(){
+  if(!window.FB_READY){alert('Firebase is not connected yet.');return;}
+  document.getElementById('fbModalTitle').textContent='🕐 Session History';
+  document.getElementById('fbModalBody').innerHTML='<div class="fb-chip busy" style="display:block;text-align:center;padding:18px 0;">Loading...</div>';
+  document.getElementById('fbModal').style.display='flex';
+  try{
+    const snap=await window.window.db.collection('gkj_sessions').doc('latest').get();
+    if(!snap.exists){
+      document.getElementById('fbModalBody').innerHTML='<div class="fb-empty">No session has been saved yet.<br>Upload Excel files first to generate the dashboard.</div>';
+      return;
+    }
+    const s=snap.data();const sm=s.summary||{};
+    const fmtINR=n=>n>=100000?`₹${(n/100000).toFixed(1)}L`:n>=1000?`₹${(n/1000).toFixed(0)}K`:`₹${n}`;
+    const savedAt=s.savedAt?.toDate?.();
+    const dateStr=savedAt?savedAt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+    document.getElementById('fbModalBody').innerHTML=`
+      <div class="fb-section-lbl" style="color:var(--gold)">LATEST SAVED SESSION</div>
+      <div class="fb-item" style="cursor:default;margin-bottom:14px;">
+        <div class="fb-item-name">🏪 ${s.storeName||'Store'}</div>
+        <div class="fb-item-meta">
+          📅 ${dateStr}<br>
+          📦 ${(sm.totalLabels||0).toLocaleString('en-IN')} labels · ${fmtINR(sm.totalValue||0)} stock value<br>
+          💰 ${fmtINR(sm.totalSales||0)} sales · ${sm.salesMonths||1} month(s) · ${sm.uniqueBills||0} bills<br>
+          🔴 Dead: ${sm.deadCount||0} labels · ${fmtINR(sm.deadValue||0)}<br>
+          📊 Stock rows: ${s.stockRows||0} · Sales rows: ${s.salesRows||0}
+        </div>
+      </div>
+      <button class="fb-use-btn" onclick="document.getElementById('fbModal').style.display='none';fbDoLoadLatest('${s.storeName||'GKJ'}')" style="width:100%;padding:10px;font-size:11px;border-radius:8px;">
+        ⚡ Load This Dashboard
+      </button>`;
+  }catch(err){
+    document.getElementById('fbModalBody').innerHTML=`<div class="fb-empty" style="color:var(--red);">Error: ${err.message}<br><small>Firestore rules check karein.</small></div>`;
+  }
+}
+</script>
+
+<!-- ═══ FIREBASE — loaded LAST, never blocks page JS ═══ -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  try{
+    var firebaseConfig={
+      apiKey:"AIzaSyA2uurrwzYrO1BHEm__i5QipfRW_XgD9wA",
+      authDomain:"bi-dashboard-7b8e5.firebaseapp.com",
+      projectId:"bi-dashboard-7b8e5",
+      messagingSenderId:"613817972453",
+      appId:"1:613817972453:web:86958b26fcd3806ddac60c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    window.db=firebase.firestore();
+    window.FB_READY=true;
+    var chip=document.getElementById('fbChip');
+    if(chip){chip.textContent='🔥 Firebase Ready';chip.className='fb-chip ok';}
+    console.log('✅ Firebase ready');
+  }catch(e){
+    window.db=null;window.FB_READY=false;
+    var chip=document.getElementById('fbChip');
+    if(chip){chip.textContent='⚠ Offline mode';chip.className='fb-chip err';}
+    console.warn('Firebase init failed:',e.message);
+  }
+})();
+</script>
+<!-- ═══ FIREBASE — loaded LAST so it never blocks page JS ═══ -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  try{
+    var cfg={
+      apiKey:"AIzaSyA2uurrwzYrO1BHEm__i5QipfRW_XgD9wA",
+      authDomain:"bi-dashboard-7b8e5.firebaseapp.com",
+      projectId:"bi-dashboard-7b8e5",
+      messagingSenderId:"613817972453",
+      appId:"1:613817972453:web:86958b26fcd3806ddac60c"
+    };
+    firebase.initializeApp(cfg);
+    window.db=firebase.firestore();
+    window.FB_READY=true;
+    var c=document.getElementById('fbChip');
+    if(c){c.textContent='🔥 Firebase Ready';c.className='fb-chip ok';}
+    console.log('✅ Firebase ready');
+  }catch(e){
+    window.db=null;window.FB_READY=false;
+    var c=document.getElementById('fbChip');
+    if(c){c.textContent='⚠ Offline mode';c.className='fb-chip err';}
+    console.warn('Firebase init failed:',e.message);
+  }
+})();
+</script>
+</body>
+</html>
